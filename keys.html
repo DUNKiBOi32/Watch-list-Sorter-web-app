@@ -5,6 +5,8 @@
 <meta name="theme-color" content="#f5f6fb">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <script src="theme.js"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
 body { font-size: 17px; line-height: 1.6; }
@@ -41,7 +43,7 @@ button { padding: 12px 18px; font-size: 1rem; }
 <main>
   <div class="bar-top">
     <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to my watchlist</a>
-    <div class="theme-switch"></div>
+    <div class="top-right"><div id="acct" class="acct"></div><div class="theme-switch"></div></div>
   </div>
   <header>
     <h1>Get your free key</h1>
@@ -149,7 +151,7 @@ button { padding: 12px 18px; font-size: 1rem; }
   var okState = {}, keyTok = {}, keyTimer = {};
 
   function getKey(id) { try { return localStorage.getItem(id) || ''; } catch (e) { return ''; } }
-  function putKey(id, v) { try { if (v) localStorage.setItem(id, v); else localStorage.removeItem(id); } catch (e) {} }
+  function putKey(id, v) { try { if (v) localStorage.setItem(id, v); else localStorage.removeItem(id); } catch (e) {} if (window.Sync) Sync.touch(); }
 
   // Pull a key out of whatever was pasted: a bare key, "api_key=...", a full URL, or a line of text.
   function extractKey(raw) {
@@ -222,6 +224,13 @@ button { padding: 12px 18px; font-size: 1rem; }
     inp.addEventListener('change', function () { clearTimeout(keyTimer[id]); takeKey(id, inp.value); });
   });
 
+  // Google sync brought keys in from another device: show them and check them.
+  window.addEventListener('wl-remote-applied', function () {
+    Object.keys(KEYS).forEach(function (id) {
+      var v = getKey(id); if ($(id).value === v) return;
+      $(id).value = v; if (v) validateKey(id, v.trim()); else setStat(id, '', '');
+    });
+  });
   document.querySelectorAll('.kpaste').forEach(function (b) {
     b.addEventListener('click', async function () {
       var id = b.getAttribute('data-for');

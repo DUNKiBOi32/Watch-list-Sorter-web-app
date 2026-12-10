@@ -2,7 +2,7 @@
 
 A single-file web app for keeping one master watchlist of movies, series and anime. Add a title and a release date and the list sorts itself, oldest first. Track what you have watched, rate it out of 5 stars, and let the app suggest titles, whole franchises, studios and filmographies from public APIs.
 
-No build step, no backend, no dependencies. Open `index.html` and it works. The page uses three small files that sit next to it: `keys.html` (API key help), `theme.css` and `theme.js` (shared look and light/dark theme). Keep them in the same folder.
+No build step, no backend, no dependencies. Open `index.html` and it works. The page uses a few small files that sit next to it: `keys.html` (API key help), `theme.css` and `theme.js` (shared look and light/dark theme), and `sync.js` and `sync-config.js` (optional Google sync). Keep them in the same folder.
 
 <!-- Add a screenshot: save it as docs/screenshot.png, then uncomment the line below. -->
 <!-- ![Watchlist Sorter screenshot](docs/screenshot.png) -->
@@ -20,6 +20,7 @@ No build step, no backend, no dependencies. Open `index.html` and it works. The 
 - **Search a director, actor or studio.** Get a checklist of their work and add what you want. Directors include writing and story credits.
 - **Scores.** Fetch IMDb ratings (via OMDb), TMDB scores and AniList scores for released titles.
 - **API fallback.** When the daily OMDb limit runs out, searches and scores switch to TMDB on their own.
+- **Google sign-in sync.** Optional. Restores your list and API keys on any device. See below.
 - **Backup and restore.** Copy your whole list as text and paste it back in later or on another device.
 
 ## Getting started
@@ -48,6 +49,35 @@ API keys are managed on their own page, `keys.html`. On a first visit with no ke
 - `index.html` and `keys.html` must be served from the same place so they share saved keys.
 
 Keys are stored only in your browser. Use the short TMDB "API Key (v3 auth)", not the long Read Access Token. For the TMDB application form, a personal project with `http://localhost` as the URL is fine.
+
+## Sign in with Google (sync)
+
+Sign in once and your list, ratings, API keys and dismissed franchises come back on any device, straight away. On a device with no saved keys, the first-visit popup has a **Restore with Google** button.
+
+How it works:
+
+- Your data is saved as one small file in your own Google Drive, in the hidden app-data folder. Only this app can read it. It does not show up in your Drive file list. There is still no server of mine in the middle.
+- The app asks Google for three things: its private Drive folder, your email address (to show who is signed in), and sign-in itself. It cannot see your other Drive files.
+- Changes upload a moment after you make them. When another device changed the online copy and this device has no unsynced edits, the page picks up the new copy. The first time you sign in on a device that already has a list, the two lists are merged by title (watched and the highest rating win). A title you deleted on one device can come back during that first merge. After that, deletions sync normally.
+- Google sessions last about an hour. After that the account chip says **Reconnect**. One click renews it. Nothing is lost while signed out. Edits are kept on the device and upload on reconnect.
+- **Sign out** keeps the list on that device. It stops syncing.
+- Your API keys are part of the synced file. Anyone who can sign in to your Google account can restore them, so protect that account.
+
+### Turning it on (one-time setup by whoever hosts the site)
+
+The sign-in button stays hidden until the site has a Google client ID. It also needs to be served over `http://` or `https://`, so it does not work when you open `index.html` straight from disk.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project.
+2. Enable the **Google Drive API** (APIs & Services > Library).
+3. Set up the **OAuth consent screen** (APIs & Services > OAuth consent screen). Choose External, fill in the app name and your email, and add the scopes `.../auth/drive.appdata`, `openid` and `email`. Then **publish** the app. These scopes are non-sensitive, so Google does not require a verification review. Left in "Testing", only listed test users can sign in and sign-ins expire after 7 days.
+4. Create credentials: **OAuth client ID**, type **Web application**. Under **Authorized JavaScript origins**, add your site's address (for example `https://yourname.github.io`) and `http://localhost:8000` for local testing. No redirect URI is needed.
+5. Copy the client ID into `sync-config.js`:
+
+   ```js
+   window.WATCHLIST_SYNC = { googleClientId: '1234-abc.apps.googleusercontent.com' };
+   ```
+
+A client ID is public by design, so it is safe to commit.
 
 ## Backing up your list
 

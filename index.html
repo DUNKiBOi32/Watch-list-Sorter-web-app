@@ -4,6 +4,8 @@
 <meta name="theme-color" content="#f5f6fb">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <script src="theme.js"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js"></script>
 <link rel="stylesheet" href="theme.css">
 <style>
 /* Page layout: one column. Header, add form, tools, then the list sorted by release date. */
@@ -80,7 +82,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         <p class="sub">Add a title and a release date. The list re-sorts itself, oldest first.</p>
       </div>
     </div>
-    <div class="theme-switch"></div>
+    <div class="top-right"><div id="acct" class="acct"></div><div class="theme-switch"></div></div>
   </header>
 
   <p class="keyline note" id="keyline"></p>
@@ -92,6 +94,10 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     <div class="dlg-actions">
       <a class="btn" href="keys.html">Show me how</a>
       <button type="button" id="keys-later">Not now</button>
+    </div>
+    <div class="dlg-restore" data-needs-sync hidden>
+      <p class="note">Already set up on another device? Sign in to bring your list and keys back.</p>
+      <button type="button" class="gbtn" id="keys-google"></button>
     </div>
   </dialog>
 
@@ -175,7 +181,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     items = [];
     seq = items.length;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: items, seq: seq })); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ items: items, seq: seq })); } catch (e) {} if (window.Sync) Sync.touch(); }
 
   var $ = function (id) { return document.getElementById(id); };
   function norm(t) { return t.toLowerCase().replace(/\(anime\)/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim(); }
@@ -702,7 +708,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   // ---------- missing franchise films ----------
   var scanIdx = 0, scanSeen = {}, collCache = {}, scanBusy = false;
   function dismissed() { try { return JSON.parse(localStorage.getItem('dismissed-colls') || '[]'); } catch (e) { return []; } }
-  function dismiss(id) { var d = dismissed(); if (d.indexOf(id) < 0) d.push(id); try { localStorage.setItem('dismissed-colls', JSON.stringify(d)); } catch (e) {} }
+  function dismiss(id) { var d = dismissed(); if (d.indexOf(id) < 0) d.push(id); try { localStorage.setItem('dismissed-colls', JSON.stringify(d)); } catch (e) {} if (window.Sync) Sync.touch(); }
   function toks(t) { return norm(t).split(' ').filter(Boolean); }
   function similar(a, b) {
     var A = toks(a), B = toks(b); if (!A.length || !B.length) return 0;
@@ -794,6 +800,17 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   refreshKeyLine();
   window.addEventListener('storage', refreshKeyLine);
   window.addEventListener('pageshow', refreshKeyLine);
+
+  // Google sync restored or merged data in storage: reload it into the page.
+  window.addEventListener('wl-remote-applied', function () {
+    load(); render(); refreshKeyLine();
+    var dlg = $('keys-popup'); if (dlg && dlg.open && (K('tmdb-key') || K('omdb-key'))) dlg.close();
+  });
+  (function () {
+    var gb = $('keys-google'); if (!gb) return;
+    gb.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.2 5.5-4.7 7.2l7.3 5.7c4.3-4 6.7-9.8 6.7-17.4z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.6 2.3-8.6 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg><span>Restore with Google</span>';
+    gb.addEventListener('click', function () { if (window.Sync) Sync.signIn(); });
+  })();
 
   // First visit with no keys: offer the keys page. "Not now" hides it for this tab session.
   (function () {
