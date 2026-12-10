@@ -37,13 +37,14 @@ The page works without keys for manual use and for anime. Movie and series looku
 | [TMDB](https://www.themoviedb.org/settings/api) | Franchises, people, studios and the OMDb fallback | Free, request an API key (v3) in your account settings |
 | [AniList](https://anilist.co/graphiql) | Anime search, franchises, people and studios | No key needed |
 
-The **Set up movie and series search** panel at the top of the page walks you through it in plain language. It opens by itself on your first visit.
+API keys are managed on their own page, `keys.html`. On a first visit with no keys saved, `index.html` shows a popup that links there. "Not now" hides the popup for the rest of that tab session.
 
-- Each step has a button that opens the right sign-up page, and a short checklist of what to click.
+- The page has numbered steps written for beginners, with a button that opens each sign-up page.
 - Paste a key and it is saved and tested straight away. You see a green tick, or a plain explanation of what went wrong (for example, OMDb keys only work after you click the activation link in the email).
 - Paste into the wrong box, paste a whole line such as `api_key=...`, or include stray spaces, and the page sorts it out. If you paste TMDB's long Read Access Token, it tells you to use the shorter API Key.
-- A **Paste** button next to each box reads your clipboard.
+- A **Paste** button next to each box reads your clipboard, and **Remove this key** clears one.
 - You only need TMDB to get started. OMDb is optional and adds IMDb ratings.
+- `index.html` and `keys.html` must be served from the same place so they share saved keys.
 
 Keys are stored only in your browser. Use the short TMDB "API Key (v3 auth)", not the long Read Access Token. For the TMDB application form, a personal project with `http://localhost` as the URL is fine.
 

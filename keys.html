@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>API keys - Watchlist Sorter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root {
+  --bg: #f3f5f8; --surface: #ffffff; --fg: #151a24; --muted: #5d6677; --line: #dde2ea;
+  --accent: #2459d6; --accent-fg: #ffffff; --good: #1d7a4a; --danger: #b3261e;
+  --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #10141c; --surface: #181e29; --fg: #e8ecf3; --muted: #97a1b3; --line: #2a3242;
+    --accent: #7ba1ff; --accent-fg: #0c1220; --good: #5fcf91; --danger: #ff8b82; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 17px; line-height: 1.55; margin: 0; padding: 24px 16px 56px; }
+main { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+h1 { font-family: var(--font-head); font-size: 1.9rem; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--font-head); font-size: 1.3rem; margin: 0 0 4px; }
+a { color: var(--accent); }
+.back { font-size: 0.9375rem; }
+.lead { color: var(--muted); margin: 6px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+.tag { display: inline-block; font-size: 0.8125rem; font-weight: 600; padding: 2px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); margin-bottom: 8px; }
+.tag.rec { color: var(--good); border-color: var(--good); }
+.step { display: grid; grid-template-columns: 44px 1fr; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); }
+.step:first-of-type { border-top: 0; }
+.num { width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-weight: 700; font-size: 1.3rem; display: grid; place-items: center; }
+.step p { margin: 0 0 8px; }
+.step .sm { color: var(--muted); font-size: 0.9375rem; }
+.btn, button { font: inherit; font-weight: 600; cursor: pointer; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 12px 18px; text-decoration: none; display: inline-block; }
+.btn { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+.btn:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; font-size: 0.9em; overflow-wrap: anywhere; }
+.krow { display: flex; gap: 8px; }
+.krow input { flex: 1; min-width: 0; font: inherit; font-size: 1.05rem; color: var(--fg); background: var(--bg); border: 2px solid var(--line); border-radius: 8px; padding: 12px; }
+.stat { min-height: 1.5em; margin: 8px 0 0; font-weight: 500; color: var(--muted); }
+.stat.ok { color: var(--good); }
+.stat.bad { color: var(--danger); }
+.clear { font-size: 0.875rem; padding: 6px 12px; margin-top: 8px; color: var(--danger); }
+.done { text-align: center; }
+[hidden] { display: none !important; }
+.note { color: var(--muted); font-size: 0.9375rem; }
+</style>
+
+<main>
+  <a class="back" href="index.html">Back to my watchlist</a>
+  <header>
+    <h1>Get your free key</h1>
+    <p class="lead">A key is like a library card. It lets the watchlist look up movies for you. It is free, and you only do this once. Just follow the numbers.</p>
+  </header>
+
+  <section class="card" aria-labelledby="t-tmdb">
+    <span class="tag rec">Do this one first</span>
+    <h2 id="t-tmdb">TMDB key</h2>
+    <p class="note">This one lets you search movies, series, actors, directors and studios.</p>
+
+    <div class="step"><div class="num" aria-hidden="true">1</div><div>
+      <p>Tap the blue button. A new tab opens.</p>
+      <p><a class="btn" href="https://www.themoviedb.org/signup" target="_blank" rel="noopener noreferrer">Open TMDB sign up</a></p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">2</div><div>
+      <p>Make a free account. Type a name, a password and your email. Press the sign up button.</p>
+      <p class="sm">Already have an account? Log in instead and go to number 4.</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">3</div><div>
+      <p>Open your email. TMDB sent you a message. Tap the link inside it. This turns your account on.</p>
+      <p class="sm">Cannot find it? Look in the spam or junk folder.</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">4</div><div>
+      <p>Tap this button. It opens the TMDB key page. Log in if it asks.</p>
+      <p><a class="btn" href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener noreferrer">Open TMDB key page</a></p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">5</div><div>
+      <p>Press <strong>Create</strong> (or <strong>Request an API Key</strong>). Choose <strong>Developer</strong>. Press <strong>Accept</strong>.</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">6</div><div>
+      <p>A form appears. Type these exact words:</p>
+      <p>Application name: <code>My watchlist</code><br>
+         Application URL: <code>http://localhost</code><br>
+         Summary: <code>A personal watchlist for me</code></p>
+      <p class="sm">The form also asks for your name and address. That is TMDB's rule. Fill it in and press <strong>Submit</strong>.</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">7</div><div>
+      <p>You will see a box called <strong>API Key</strong>. It is a short line of 32 letters and numbers. Copy it by pressing and holding on it, or by selecting it and pressing Ctrl+C (Cmd+C on a Mac).</p>
+      <p class="sm">Do not copy the very long one called "API Read Access Token".</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">8</div><div>
+      <p>Come back to this page. Press <strong>Paste</strong> below.</p>
+      <div class="krow">
+        <input type="text" id="tmdb-key" placeholder="Your TMDB key goes here" aria-label="TMDB API key" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="kpaste" data-for="tmdb-key">Paste</button>
+      </div>
+      <p class="stat" id="tmdb-stat" role="status" aria-live="polite"></p>
+      <button type="button" class="clear kclear" data-for="tmdb-key" hidden>Remove this key</button>
+    </div></div>
+  </section>
+
+  <section class="card" aria-labelledby="t-omdb">
+    <span class="tag">Optional</span>
+    <h2 id="t-omdb">OMDb key</h2>
+    <p class="note">This adds IMDb ratings. You can skip it. Without it, ratings come from TMDB.</p>
+
+    <div class="step"><div class="num" aria-hidden="true">1</div><div>
+      <p>Tap the blue button.</p>
+      <p><a class="btn" href="https://www.omdbapi.com/apikey.aspx" target="_blank" rel="noopener noreferrer">Open OMDb key page</a></p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">2</div><div>
+      <p>Pick <strong>FREE</strong>. Type your email and your name. Press <strong>Submit</strong>.</p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">3</div><div>
+      <p>Open your email. Tap the link inside it. <strong>The key does not work until you tap that link.</strong></p>
+    </div></div>
+
+    <div class="step"><div class="num" aria-hidden="true">4</div><div>
+      <p>In that email you will see a short key with 8 letters and numbers. Copy it. Then press <strong>Paste</strong> below.</p>
+      <div class="krow">
+        <input type="text" id="omdb-key" placeholder="Your OMDb key goes here" aria-label="OMDb API key" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="kpaste" data-for="omdb-key">Paste</button>
+      </div>
+      <p class="stat" id="omdb-stat" role="status" aria-live="polite"></p>
+      <button type="button" class="clear kclear" data-for="omdb-key" hidden>Remove this key</button>
+    </div></div>
+  </section>
+
+  <section class="card done" id="done" hidden>
+    <h2>You are all set!</h2>
+    <p>Your key works and is saved on this device.</p>
+    <p><a class="btn" href="index.html">Go to my watchlist</a></p>
+  </section>
+
+  <p class="note">Mixed something up? It is fine. If you paste a key in the wrong box, the page moves it to the right box. Extra spaces are removed. Keys stay in this browser and are only sent to TMDB or OMDb to look up titles.</p>
+</main>
+
+<script>
+(function () {
+  var KEYS = {
+    'tmdb-key': { name: 'TMDB', stat: 'tmdb-stat', shape: '32 letters and numbers' },
+    'omdb-key': { name: 'OMDb', stat: 'omdb-stat', shape: '8 letters and numbers' }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var okState = {}, keyTok = {}, keyTimer = {};
+
+  function getKey(id) { try { return localStorage.getItem(id) || ''; } catch (e) { return ''; } }
+  function putKey(id, v) { try { if (v) localStorage.setItem(id, v); else localStorage.removeItem(id); } catch (e) {} }
+
+  // Pull a key out of whatever was pasted: a bare key, "api_key=...", a full URL, or a line of text.
+  function extractKey(raw) {
+    var s = (raw || '').trim();
+    var t = /eyJ[\w-]+\.[\w-]+\.[\w-]+/.exec(s);
+    if (t) return t[0];
+    var m = /api_?key=([A-Za-z0-9]+)/i.exec(s);
+    if (m) return m[1];
+    var toks = s.split(/[\s"'`,:;=<>()\[\]]+/).filter(Boolean);
+    for (var i = 0; i < toks.length; i++) if (keyKind(toks[i])) return toks[i];
+    return s.replace(/\s+/g, '');
+  }
+  function keyKind(k) {
+    if (/^eyJ[\w-]+\.[\w-]+\.[\w-]+$/.test(k)) return 'token';
+    if (/^[a-f0-9]{32}$/i.test(k)) return 'tmdb-key';
+    if (/^[a-f0-9]{8}$/i.test(k)) return 'omdb-key';
+    return null;
+  }
+  function setStat(id, cls, msg) {
+    var s = $(KEYS[id].stat); s.className = 'stat' + (cls ? ' ' + cls : ''); s.textContent = msg;
+    okState[id] = cls === 'ok';
+    document.querySelector('.kclear[data-for="' + id + '"]').hidden = !$(id).value;
+    $('done').hidden = !(okState['tmdb-key'] || okState['omdb-key']);
+  }
+  async function checkKey(id, k) {
+    try {
+      if (id === 'tmdb-key') {
+        var j = await (await fetch('https://api.themoviedb.org/3/configuration?api_key=' + encodeURIComponent(k))).json();
+        return j.success === false || j.status_code ? { ok: false, msg: 'TMDB did not accept this key. Make sure you copied the one called "API Key", not the very long "Read Access Token".' } : { ok: true, msg: 'It works! Movie and series search is on.' };
+      }
+      var o = await (await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(k) + '&i=tt0111161')).json();
+      if (o.Response === 'True') return { ok: true, msg: 'It works! IMDb ratings are on.' };
+      if (/limit/i.test(o.Error || '')) return { ok: true, msg: 'Saved. OMDb says today\'s limit is used up, so it will work again tomorrow.' };
+      return { ok: false, msg: 'OMDb does not accept this key yet. Open the email from OMDb and tap the link inside it. Then paste the key again.' };
+    } catch (e) { return { ok: null, msg: 'Saved, but I could not reach ' + KEYS[id].name + ' to check it. Check your internet connection.' }; }
+  }
+  async function validateKey(id, k) {
+    var tok = keyTok[id] = (keyTok[id] || 0) + 1;
+    setStat(id, '', 'Checking...');
+    var r = await checkKey(id, k);
+    if (tok !== keyTok[id] || $(id).value.trim() !== k) return;
+    setStat(id, r.ok === true ? 'ok' : r.ok === false ? 'bad' : '', (r.ok === true ? '\u2713 ' : '') + r.msg);
+  }
+  function takeKey(id, raw) {
+    var inp = $(id), k = extractKey(raw), kind = keyKind(k);
+    if (!k) { inp.value = ''; putKey(id, ''); setStat(id, '', ''); return; }
+    if (kind === 'token') { inp.value = k; setStat(id, 'bad', 'That is the very long "Read Access Token". Please copy the shorter one called "API Key" instead.'); return; }
+    if (kind && kind !== id) {
+      // Pasted in the wrong box: move it to the right one.
+      inp.value = ''; putKey(id, ''); setStat(id, '', '');
+      $(kind).value = k; putKey(kind, k);
+      setStat(kind, '', 'That looked like a ' + KEYS[kind].name + ' key, so I moved it to the ' + KEYS[kind].name + ' box.');
+      validateKey(kind, k);
+      return;
+    }
+    if (!kind) { inp.value = k; setStat(id, 'bad', 'That does not look like a ' + KEYS[id].name + ' key yet. It should be ' + KEYS[id].shape + '. Check you copied all of it.'); return; }
+    inp.value = k; putKey(id, k); validateKey(id, k);
+  }
+
+  Object.keys(KEYS).forEach(function (id) {
+    var inp = $(id), prevLen;
+    inp.value = getKey(id); prevLen = inp.value.length;
+    if (inp.value) { setStat(id, '', 'Saved. Checking...'); validateKey(id, inp.value.trim()); }
+    inp.addEventListener('input', function (ev) {
+      var len = inp.value.length, pasted = /^insertFrom/.test(ev.inputType || '') || len - prevLen > 1;
+      prevLen = len; clearTimeout(keyTimer[id]);
+      // Act at once on a paste; if typed by hand, wait until typing stops.
+      keyTimer[id] = setTimeout(function () { takeKey(id, inp.value); }, pasted ? 50 : 1200);
+    });
+    inp.addEventListener('change', function () { clearTimeout(keyTimer[id]); takeKey(id, inp.value); });
+  });
+
+  document.querySelectorAll('.kpaste').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var id = b.getAttribute('data-for');
+      try { var t = await navigator.clipboard.readText(); if (!t) throw new Error('empty'); $(id).value = t; takeKey(id, t); }
+      catch (e) { $(id).focus(); setStat(id, '', 'Your browser did not let me read the clipboard. Tap the box, then paste: press and hold, or use Ctrl+V (Cmd+V on a Mac).'); }
+    });
+  });
+  document.querySelectorAll('.kclear').forEach(function (b) {
+    b.addEventListener('click', function () { var id = b.getAttribute('data-for'); $(id).value = ''; takeKey(id, ''); });
+  });
+})();
+</script>
