@@ -2,13 +2,14 @@
 
 A single-file web app for keeping one master watchlist of movies, series and anime. Add a title and a release date and the list sorts itself, oldest first. Track what you have watched, rate it out of 5 stars, and let the app suggest titles, whole franchises, studios and filmographies from public APIs.
 
-No build step, no backend, no dependencies. Open `index.html` and it works.
+No build step, no backend, no dependencies. Open `index.html` and it works. The page uses three small files that sit next to it: `keys.html` (API key help), `theme.css` and `theme.js` (shared look and light/dark theme). Keep them in the same folder.
 
 <!-- Add a screenshot: save it as docs/screenshot.png, then uncomment the line below. -->
 <!-- ![Watchlist Sorter screenshot](docs/screenshot.png) -->
 
 ## Features
 
+- **Light and dark mode.** A switch in the top corner picks Light, Match system, or Dark. The page follows your device by default, remembers your choice, and applies it before the page paints, so there is no flash. The choice carries over to the API keys page.
 - **Auto-sorted list.** Titles sort by release date. Titles with no date sit at the bottom.
 - **To watch and Watched tabs.** Ticking a title, or giving it a star rating, moves it to Watched. A title is only ever in one tab.
 - **5-star ratings.** Click a star to rate, click the same star again to clear.
@@ -56,7 +57,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 ## How it works
 
-- Plain HTML, CSS and JavaScript in one file, with no frameworks.
+- Plain HTML, CSS and JavaScript with no frameworks. Colours, spacing and component styles are CSS variables in `theme.css`, with a dark set under `html[data-theme="dark"]`.
 - Sorting uses release date, with ties kept in the order you added them.
 - Franchise lookups use TMDB collections for films and AniList prequel and sequel relations for anime.
 - Duplicate checks compare titles after removing punctuation, a leading "The", and an "(anime)" tag.
