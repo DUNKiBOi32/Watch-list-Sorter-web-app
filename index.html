@@ -10,10 +10,12 @@
 <style>
 /* Page layout: one column. Header, add form, tools, then the list sorted by release date. */
 main { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-form, .persons, .fran {
+details.persons, .fran {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
 }
-form { padding: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+form { padding: 14px 0 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.addbox summary { font-size: 1.05rem; }
+.addbox[open] { padding-bottom: 0; }
 .full { grid-column: 1 / -1; }
 label { display: flex; flex-direction: column; gap: 6px; font-size: .8125rem; font-weight: 500; color: var(--muted); min-width: 0; }
 .err { color: var(--danger); min-height: 1.2em; margin: 0; font-size: .875rem; }
@@ -67,7 +69,14 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
 .restore { margin-top: 14px; color: var(--muted); font-size: .875rem; }
 .restore summary { cursor: pointer; }
 .restore textarea { margin: 8px 0; font-size: .8125rem; }
-.keyline { margin: 0; }
+.keysbtn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; font-weight: 500; text-decoration: none; color: var(--fg); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap; }
+.keysbtn:hover { background: var(--surface-2); border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.keysbtn svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.kdot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+.keysbtn[data-state="ok"] .kdot { background: var(--good); }
+.keysbtn[data-state="none"] .kdot { background: var(--soon); }
+.keysbtn[data-state="none"] { border-color: color-mix(in srgb, var(--soon) 55%, var(--line)); }
+@media (max-width: 560px) { .top-right { flex-wrap: wrap; } }
 section > input[type="text"] { box-shadow: var(--shadow); background: var(--surface); }
 @media (max-width: 480px) { form { grid-template-columns: 1fr; } .top h1 { font-size: 1.35rem; } .sub { display: none; } }
 @media (prefers-reduced-motion: no-preference) { li { transition: border-color .15s, box-shadow .15s; } }
@@ -82,10 +91,10 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         <p class="sub">Add a title and a release date. The list re-sorts itself, oldest first.</p>
       </div>
     </div>
-    <div class="top-right"><div id="acct" class="acct"></div><div class="theme-switch"></div></div>
+    <div class="top-right">
+      <a class="keysbtn" id="keysbtn" href="keys.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg><span>API keys</span><i class="kdot" aria-hidden="true"></i></a>
+      <div id="acct" class="acct"></div><div class="theme-switch"></div></div>
   </header>
-
-  <p class="keyline note" id="keyline"></p>
 
   <dialog id="keys-popup" aria-labelledby="keys-popup-title">
     <h2 id="keys-popup-title">One quick thing first</h2>
@@ -101,6 +110,8 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     </div>
   </dialog>
 
+  <details class="persons addbox" id="add-box" open>
+  <summary>Add a title</summary>
   <form id="add-form" autocomplete="off">
     <label class="full">Title
       <input type="text" id="f-title" placeholder="Start typing for suggestions" maxlength="120">
@@ -118,6 +129,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     <div class="full fran" id="fran"></div>
     <button class="primary full" type="submit" id="f-add">Add to list</button>
   </form>
+  </details>
 
   <details class="persons">
     <summary>Search a director or actor</summary>
@@ -150,7 +162,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         <button type="button" id="clear-ex" hidden>Remove examples</button>
       </div>
     </div>
-    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Use the key link at the top of the page. AniList needs no key.</p>
+    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Use the API keys button at the top. AniList needs no key.</p>
     <p class="note" id="fetch-status"></p>
     <div class="fran" id="miss"></div>
     <div class="tabs" role="tablist">
@@ -570,7 +582,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
           res.appendChild(b); any++;
         });
       } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); }
-    } else notes.push('film and TV people need a free TMDB key, tap Get my free key above');
+    } else notes.push('film and TV people need a free TMDB key, use the API keys button at the top');
     try {
       var d = await aniQuery('query($s:String){Page(perPage:4){staff(search:$s){id name{full} primaryOccupations}}}', { s: q });
       ((d.Page && d.Page.staff) || []).forEach(function (p) {
@@ -663,7 +675,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         var j = await tmdbJson('https://api.themoviedb.org/3/search/company?query=' + encodeURIComponent(q) + '&api_key=' + encodeURIComponent(key));
         (j.results || []).slice(0, 6).forEach(function (c) { add(c.name + (c.origin_country ? ' (' + c.origin_country + ')' : ''), c, false); });
       } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); }
-    } else notes.push('film and TV studios need a free TMDB key, tap Get my free key above');
+    } else notes.push('film and TV studios need a free TMDB key, use the API keys button at the top');
     try {
       var d = await aniQuery('query($s:String){Page(perPage:4){studios(search:$s){id name}}}', { s: q });
       ((d.Page && d.Page.studios) || []).forEach(function (c) { add('Anime studio: ' + c.name, c, true); });
@@ -793,13 +805,21 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   }
   function refreshKeyLine() {
     var have = ['TMDB', 'OMDb'].filter(function (n) { return K(n.toLowerCase() + '-key'); });
-    var ln = $('keyline'); ln.textContent = '';
-    ln.appendChild(document.createTextNode(have.length ? 'API keys saved: ' + have.join(' and ') + '. ' : 'No API keys yet. Movies and series need one. '));
-    var a = el('a', '', have.length ? 'Manage API keys' : 'Get my free key'); a.href = 'keys.html'; ln.appendChild(a);
+    var b = $('keysbtn'); if (!b) return;
+    b.setAttribute('data-state', have.length ? 'ok' : 'none');
+    var tip = have.length ? 'API keys saved: ' + have.join(' and ') + '. Open to manage.' : 'No API keys yet. Movies and series need one. Open to set up.';
+    b.title = tip; b.setAttribute('aria-label', 'API keys. ' + tip);
   }
   refreshKeyLine();
   window.addEventListener('storage', refreshKeyLine);
   window.addEventListener('pageshow', refreshKeyLine);
+
+  // Remember whether the Add a title box is open.
+  (function () {
+    var box = $('add-box'), v = null; try { v = localStorage.getItem('add-open'); } catch (e) {}
+    if (v === '0') box.open = false;
+    box.addEventListener('toggle', function () { try { localStorage.setItem('add-open', box.open ? '1' : '0'); } catch (e) {} if (box.open) { var t = $('f-title'); if (t && matchMedia('(hover:hover)').matches) t.focus(); } });
+  })();
 
   // Google sync restored or merged data in storage: reload it into the page.
   window.addEventListener('wl-remote-applied', function () {
