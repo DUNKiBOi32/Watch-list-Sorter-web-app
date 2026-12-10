@@ -101,6 +101,14 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
 #dup-hint:empty { display: none; }
 .restore { margin-top: 12px; color: var(--muted); font-size: 0.875rem; }
 .restore textarea { width: 100%; margin: 8px 0; font: inherit; font-size: 0.8125rem; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+.btn { display: inline-block; font-size: 0.9375rem; font-weight: 600; text-decoration: none; color: var(--accent-fg); background: var(--accent); border-radius: 6px; padding: 9px 14px; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.linkbtn { margin-left: 6px; color: var(--accent); text-decoration: underline; }
+.keyline a { color: var(--accent); }
+dialog { max-width: 420px; width: calc(100% - 32px); background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h2 { font-family: var(--font-head); margin: 0 0 8px; font-size: 1.25rem; }
+.dlg-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
 @media (max-width: 480px) { form { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: no-preference) { li { transition: border-color .15s; } }
 </style>
@@ -110,6 +118,18 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     <h1>Watchlist Sorter</h1>
     <p class="sub">Add a title and a release date. The list re-sorts itself, oldest first.</p>
   </header>
+
+  <p class="keyline note" id="keyline"></p>
+
+  <dialog id="keys-popup" aria-labelledby="keys-popup-title">
+    <h2 id="keys-popup-title">One quick thing first</h2>
+    <p>To find movies and series, this page needs a free key. It takes about 2 minutes and we show you every click.</p>
+    <p class="note">Anime works without a key.</p>
+    <div class="dlg-actions">
+      <a class="btn" href="keys.html">Show me how</a>
+      <button type="button" id="keys-later">Not now</button>
+    </div>
+  </dialog>
 
   <form id="add-form" autocomplete="off">
     <label class="full">Title
@@ -154,15 +174,13 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     <div class="bar">
       <span class="count" id="count"></span>
       <div class="tools">
-        <input type="text" id="omdb-key" placeholder="OMDb key" style="width:7rem" aria-label="OMDb API key">
-        <input type="text" id="tmdb-key" placeholder="TMDB key" style="width:7rem" aria-label="TMDB API key">
         <button type="button" id="fetch-scores">Fetch scores</button>
         <button type="button" id="find-missing">Find missing films</button>
         <button type="button" id="backup">Copy backup</button>
         <button type="button" id="clear-ex" hidden>Remove examples</button>
       </div>
     </div>
-    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Free keys: omdbapi.com and themoviedb.org. AniList needs no key.</p>
+    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Open "Set up movie and series search" at the top. AniList needs no key.</p>
     <p class="note" id="fetch-status"></p>
     <div class="fran" id="miss"></div>
     <div class="tabs" role="tablist">
@@ -330,10 +348,8 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
   async function omdb(t, y, key) { return (await omdbOnce(t, y, key)) || (await omdbOnce(t, '', key)) || { v: null }; }
   var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
-  $('omdb-key').value = (function () { try { return localStorage.getItem('omdb-key') || ''; } catch (e) { return ''; } })();
   $('fetch-scores').addEventListener('click', async function () {
-    var key = $('omdb-key').value.trim(), tkey = $('tmdb-key').value.trim(), btn = $('fetch-scores'), st = $('fetch-status');
-    try { localStorage.setItem('omdb-key', key); } catch (e) {}
+    var key = K('omdb-key'), tkey = K('tmdb-key'), btn = $('fetch-scores'), st = $('fetch-status');
     var todo = items.filter(function (i) { return i.date && i.date <= today && (!i.score || i.score.v == null); });
     var skipped = 0, n = 0, fail = '';
     btn.disabled = true;
@@ -381,28 +397,30 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
       var date = '', m = /^(\d{1,2}) (\w{3}) (\d{4})$/.exec(d.Released || '');
       if (m && mon[m[2]]) date = m[3] + '-' + pad(mon[m[2]]) + '-' + pad(+m[1]);
       else if (/^\d{4}/.test(d.Year || '')) date = d.Year.slice(0, 4) + '-01-01';
-      return { label: (d.Type === 'series' ? 'Series: ' : 'Movie: ') + d.Title + ' (' + (d.Year || '?') + ')', title: d.Title, date: date, fran: d.Type === 'movie' ? function () { return tmdbFranchise(d.imdbID, $('tmdb-key').value.trim()); } : null,
+      return { label: (d.Type === 'series' ? 'Series: ' : 'Movie: ') + d.Title + ' (' + (d.Year || '?') + ')', title: d.Title, date: date, fran: d.Type === 'movie' ? function () { return tmdbFranchise(d.imdbID, K('tmdb-key')); } : null,
         score: d.imdbRating && d.imdbRating !== 'N/A' ? { src: 'IMDb', v: d.imdbRating + '/10' } : undefined };
     });
   }
   $('f-fill').addEventListener('click', async function () {
-    var t = $('f-title').value.trim(), box = $('cands'), err = $('err'), key = $('omdb-key').value.trim(), tok = ++fillTok;
+    var t = $('f-title').value.trim(), box = $('cands'), err = $('err'), key = K('omdb-key'), tok = ++fillTok;
     box.textContent = '';
     if (!t) { err.textContent = 'Type a title first.'; $('f-title').focus(); return; }
     err.textContent = 'Looking up...';
     var out = [], notes = [];
     try { out = out.concat(await aniCands(clean(t))); } catch (e) { notes.push('AniList: ' + (e.message || 'failed') + (location.protocol === 'file:' || location.protocol.indexOf('http') === 0 ? '' : ' [page is not running in a normal browser tab]')); }
     if (tok !== fillTok) return;
-    var tkey = $('tmdb-key').value.trim(), omdbOk = !!key && !omdbBlocked();
+    var tkey = K('tmdb-key'), omdbOk = !!key && !omdbBlocked();
     if (omdbOk) {
       try { out = out.concat(await omdbCands(clean(t), key)); }
       catch (e) { var msg = e.message || 'failed'; if (/limit/i.test(msg)) markOmdbBlocked(); notes.push('OMDb: ' + msg); omdbOk = false; }
     }
     if (!omdbOk && tkey) { try { out = out.concat(await tmdbCands(clean(t), tkey)); notes.push('using TMDB'); } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); } }
-    else if (!omdbOk) notes.push('add an OMDb or TMDB key for movies and series');
+    else if (!omdbOk) notes.push('movies and series need a free key');
     if (tok !== fillTok) return;
-    if (!out.length) { err.textContent = 'No matches' + (notes.length ? ' (' + notes.join('; ') + ')' : '') + '.'; return; }
+    var needKey = !omdbOk && !tkey;
+    if (!out.length) { err.textContent = 'No matches' + (notes.length ? ' (' + notes.join('; ') + ')' : '') + '.'; if (needKey) err.appendChild(setupLink()); return; }
     err.textContent = 'Pick the right one' + (notes.length ? ' (' + notes.join('; ') + ')' : '') + '.';
+    if (needKey) err.appendChild(setupLink());
     out.forEach(function (c) {
       var b = el('button', '', c.label + (c.date ? ', ' + fmt(c.date) : ', no date')); b.type = 'button';
       b.addEventListener('click', function () {
@@ -557,7 +575,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     draw();
   }
   async function openPerson(p) {
-    var key = $('tmdb-key').value.trim(), res = $('person-results'), box = $('pfran');
+    var key = K('tmdb-key'), res = $('person-results'), box = $('pfran');
     box.textContent = 'Loading credits for ' + p.name + '...';
     try {
       var c = await tmdbJson('https://api.themoviedb.org/3/person/' + p.id + '/combined_credits?api_key=' + encodeURIComponent(key));
@@ -567,7 +585,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     } catch (e) { box.textContent = 'Credits lookup failed: ' + (e.message || 'error'); }
   }
   async function searchPerson() {
-    var q = $('person-q').value.trim(), key = $('tmdb-key').value.trim(), res = $('person-results'), box = $('pfran');
+    var q = $('person-q').value.trim(), key = K('tmdb-key'), res = $('person-results'), box = $('pfran');
     res.textContent = ''; box.textContent = '';
     if (q.length < 2) return;
     box.textContent = 'Searching...';
@@ -582,7 +600,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
           res.appendChild(b); any++;
         });
       } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); }
-    } else notes.push('add a TMDB key for film and TV people');
+    } else notes.push('film and TV people need a free TMDB key, tap Get my free key above');
     try {
       var d = await aniQuery('query($s:String){Page(perPage:4){staff(search:$s){id name{full} primaryOccupations}}}', { s: q });
       ((d.Page && d.Page.staff) || []).forEach(function (p) {
@@ -660,7 +678,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
   // ---------- studio search ----------
   var studio = null;
   async function searchStudio() {
-    var q = $('studio-q').value.trim(), key = $('tmdb-key').value.trim(), res = $('studio-results'), box = $('sfran');
+    var q = $('studio-q').value.trim(), key = K('tmdb-key'), res = $('studio-results'), box = $('sfran');
     res.textContent = ''; box.textContent = '';
     if (q.length < 2) return;
     box.textContent = 'Searching...';
@@ -675,7 +693,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
         var j = await tmdbJson('https://api.themoviedb.org/3/search/company?query=' + encodeURIComponent(q) + '&api_key=' + encodeURIComponent(key));
         (j.results || []).slice(0, 6).forEach(function (c) { add(c.name + (c.origin_country ? ' (' + c.origin_country + ')' : ''), c, false); });
       } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); }
-    } else notes.push('add a TMDB key for film and TV studios');
+    } else notes.push('film and TV studios need a free TMDB key, tap Get my free key above');
     try {
       var d = await aniQuery('query($s:String){Page(perPage:4){studios(search:$s){id name}}}', { s: q });
       ((d.Page && d.Page.studios) || []).forEach(function (c) { add('Anime studio: ' + c.name, c, true); });
@@ -683,7 +701,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     box.textContent = any ? '' : 'No studios found for "' + q + '"' + (notes.length ? ' (' + notes.join('; ') + ')' : '') + '.';
   }
   async function moreStudio() {
-    var st = studio, box = $('sfran'), key = $('tmdb-key').value.trim(), k = '&api_key=' + encodeURIComponent(key);
+    var st = studio, box = $('sfran'), key = K('tmdb-key'), k = '&api_key=' + encodeURIComponent(key);
     var ticks = {};
     box.querySelectorAll('label.chk').forEach(function (l) { ticks[l.textContent] = l.querySelector('input').checked; });
     var msg = el('p', 'note', 'Loading ' + st.c.name + '...'); box.insertBefore(msg, box.firstChild);
@@ -748,7 +766,7 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
     return res;
   }
   async function findMissing(restart) {
-    var key = $('tmdb-key').value.trim(), st = $('fetch-status'), box = $('miss');
+    var key = K('tmdb-key'), st = $('fetch-status'), box = $('miss');
     if (scanBusy) return;
     if (restart) { scanIdx = 0; scanSeen = {}; }
     scanBusy = true; box.textContent = '';
@@ -797,8 +815,30 @@ li input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--accen
   }
   $('find-missing').addEventListener('click', function () { findMissing(true); });
 
-  $('tmdb-key').value = (function () { try { return localStorage.getItem('tmdb-key') || ''; } catch (e) { return ''; } })();
-  $('tmdb-key').addEventListener('change', function () { try { localStorage.setItem('tmdb-key', this.value.trim()); } catch (e) {} });
+  // ---------- API keys live on keys.html; this page only reads them ----------
+  function K(id) { try { return (localStorage.getItem(id) || '').trim(); } catch (e) { return ''; } }
+  function setupLink(text) {
+    var a = el('a', 'linkbtn', text || 'Set up now'); a.href = 'keys.html';
+    return a;
+  }
+  function refreshKeyLine() {
+    var have = ['TMDB', 'OMDb'].filter(function (n) { return K(n.toLowerCase() + '-key'); });
+    var ln = $('keyline'); ln.textContent = '';
+    ln.appendChild(document.createTextNode(have.length ? 'API keys saved: ' + have.join(' and ') + '. ' : 'No API keys yet. Movies and series need one. '));
+    var a = el('a', '', have.length ? 'Manage API keys' : 'Get my free key'); a.href = 'keys.html'; ln.appendChild(a);
+  }
+  refreshKeyLine();
+  window.addEventListener('storage', refreshKeyLine);
+  window.addEventListener('pageshow', refreshKeyLine);
+
+  // First visit with no keys: offer the keys page. "Not now" hides it for this tab session.
+  (function () {
+    var seen = false; try { seen = sessionStorage.getItem('keys-popup-dismissed') === '1'; } catch (e) {}
+    if (K('tmdb-key') || K('omdb-key') || seen) return;
+    var dlg = $('keys-popup');
+    if (dlg && dlg.showModal) dlg.showModal(); else if (dlg) dlg.setAttribute('open', '');
+    $('keys-later').addEventListener('click', function () { try { sessionStorage.setItem('keys-popup-dismissed', '1'); } catch (e) {} dlg.close(); });
+  })();
 
   $('f-title').addEventListener('input', function () {
     clearTimeout(fillT);
