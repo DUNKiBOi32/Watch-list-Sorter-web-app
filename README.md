@@ -10,6 +10,8 @@ No build step, no backend, no dependencies. Open `index.html` and it works. The 
 ## Features
 
 - **Light and dark mode.** A switch in the top corner picks Light, Match system, or Dark. The page follows your device by default, remembers your choice, and applies it before the page paints, so there is no flash. The choice carries over to the API keys page.
+- **API keys button.** A button in the header opens the keys page. A green dot means a key is saved. An amber dot means none yet.
+- **Collapsible Add a title box.** Fold it away when you only want to browse. The page remembers whether it was open.
 - **Auto-sorted list.** Titles sort by release date. Titles with no date sit at the bottom.
 - **To watch and Watched tabs.** Ticking a title, or giving it a star rating, moves it to Watched. A title is only ever in one tab.
 - **5-star ratings.** Click a star to rate, click the same star again to clear.
