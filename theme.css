@@ -68,7 +68,7 @@ a { color: var(--link); }
 code { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: .9em; overflow-wrap: anywhere; }
 
 /* Page header */
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.top { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }   /* brand on top, buttons on their own row below */
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .logo { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--accent-fg);
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 55%, #ec4899)); box-shadow: var(--shadow); }
@@ -167,7 +167,10 @@ dialog h2 { margin: 0 0 8px; font-size: 1.3rem; }
 .toast button:hover:not(:disabled) { background: var(--accent-hover); }
 
 /* Account / Google sign-in */
-.top-right { display: flex; align-items: center; gap: 10px; flex: none; position: relative; }
+.top-right { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; position: relative; }
+.top-right #acct:not([hidden]), .top-right .theme-switch { margin-left: auto; }          /* account and theme sit at the right edge */
+.top-right:has(#acct:not([hidden])) .theme-switch { margin-left: 0; }
+.bar-top .top-right { flex: none; }
 .acct { position: relative; }
 .gbtn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; font-weight: 500; border-radius: 999px; background: var(--surface); color: var(--fg); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: nowrap; }
 .gbtn svg { width: 18px; height: 18px; flex: none; }
@@ -186,4 +189,4 @@ dialog h2 { margin: 0 0 8px; font-size: 1.3rem; }
 .acct-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
 .dlg-restore { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .dlg-restore .note { margin: 0 0 10px; }
-@media (max-width: 560px) { .top { flex-wrap: wrap; } .top-right { width: 100%; justify-content: space-between; } .acct-state { display: none; } .acct-chip { padding-right: 4px; } .acct-pop { right: auto; left: 0; } }
+@media (max-width: 560px) { .top { flex-wrap: wrap; } .top-right { width: 100%; } .bar-top .top-right { justify-content: space-between; } .acct-state { display: none; } .acct-chip { padding-right: 4px; } .acct-pop { right: auto; left: 0; } }
