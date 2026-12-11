@@ -44,6 +44,21 @@ li:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box
 li.done .title { text-decoration: line-through; color: var(--muted); }
 li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
 .title { font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+button.title { display: block; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; border-radius: 4px; box-shadow: none; }
+button.title:hover:not(:disabled) { background: none; text-decoration: underline; }
+li.clickable { cursor: pointer; }
+li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+#detail-dlg { max-width: 560px; }
+.dd-top { display: flex; gap: 16px; align-items: flex-start; }
+.dd-top .cover { width: 104px; flex: none; }
+.dd-info { min-width: 0; flex: 1; }
+.dd-info h2 { margin: 0 0 6px; font-size: 1.35rem; line-height: 1.2; overflow-wrap: anywhere; }
+.dd-row { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 6px; color: var(--muted); font-size: .875rem; }
+.dd-desc { margin: 16px 0 0; line-height: 1.6; white-space: pre-line; }
+.dd-desc.dim { color: var(--muted); }
+.dd-desc a { color: var(--link); }
+.dd-links { margin-top: 14px; }
+@media (max-width: 480px) { .dd-top { flex-direction: column; } }
 .meta { color: var(--muted); font-size: .875rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .pill { font-size: .75rem; font-weight: 500; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); }
 .pill.out { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); }
@@ -235,6 +250,10 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     <p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings and metadata also come from OMDb and AniList. Streaming availability data comes from JustWatch via TMDB.</p>
   </section>
 </main>
+
+<dialog id="detail-dlg" aria-labelledby="detail-title">
+  <div id="detail-body"></div>
+</dialog>
 
 <dialog id="edit-dlg" aria-labelledby="edit-dlg-title">
   <h2 id="edit-dlg-title">Edit title</h2>
@@ -526,13 +545,16 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var undatedShown = false, dateSort = sortMode === 'date-asc' || sortMode === 'date-desc';
     shown.forEach(function (i) {
       if (dateSort && !i.date && !undatedShown) { undatedShown = true; ul.appendChild(el('p', 'sep', 'No date yet')); }
-      var li = el('li', i.img ? 'has-img' : '');
+      var li = el('li', (i.img ? 'has-img ' : '') + 'clickable');
+      li.addEventListener('click', function (e) { if (!e.target.closest('button, a, input, select, label, textarea')) openDetails(i); });
       if (i.img) li.style.setProperty('--card-img', 'url("' + encodeURI(i.img).replace(/"/g, '%22') + '")');
       var cb = el('input'); cb.type = 'checkbox'; cb.checked = i.done; cb.setAttribute('aria-label', 'Watched: ' + i.title);
       cb.title = i.done ? 'Move back to To watch (clears the rating)' : 'Mark as watched';
       cb.addEventListener('change', function () { i.done = cb.checked; if (!i.done) i.rating = 0; save(); render(); });
       var mid = el('div');
-      mid.appendChild(el('div', 'title', i.title));
+      var tb = el('button', 'title', i.title); tb.type = 'button'; tb.setAttribute('aria-label', 'Details for ' + i.title);
+      tb.addEventListener('click', function () { openDetails(i); });
+      mid.appendChild(tb);
       var meta = el('div', 'meta');
       if (i.date) {
         meta.appendChild(el('span', '', fmt(i.date)));
@@ -1242,15 +1264,15 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     if (res) ['flatrate', 'free', 'ads'].forEach(function (kind) {
       (res[kind] || []).slice().sort(function (a, b) { return (a.display_priority || 99) - (b.display_priority || 99); }).forEach(function (p) { names.push(streamName(p.provider_name)); });
     });
-    return { genres: (d.genres || []).map(function (g) { return g.name; }), streams: uniq(names).slice(0, 8), ref: ref, region: region, poster: tmdbPoster(d), img: tmdbImg(d) };
+    return { genres: (d.genres || []).map(function (g) { return g.name; }), streams: uniq(names).slice(0, 8), ref: ref, region: region, poster: tmdbPoster(d), img: tmdbImg(d), overview: d.overview || '' };
   }
   async function aniMeta(item) {
-    var f = 'id genres externalLinks{site type} coverImage{large} bannerImage', d;
+    var f = 'id genres externalLinks{site type} coverImage{large} bannerImage description(asHtml:false)', d;
     if (item.ref && item.ref.s === 'ani') d = await aniQuery('query($id:Int){Media(id:$id){' + f + '}}', { id: item.ref.id });
     else d = await aniQuery('query($s:String){Media(search:$s,type:ANIME){' + f + '}}', { s: clean(item.title) });
     var m = d && d.Media; if (!m) return null;
     var names = (m.externalLinks || []).filter(function (l) { return l.type === 'STREAMING'; }).map(function (l) { return streamName(l.site); });
-    return { genres: m.genres || [], streams: uniq(names).slice(0, 8), ref: { s: 'ani', id: m.id }, region: 'any', poster: aniPoster(m), img: aniImg(m) };
+    return { genres: m.genres || [], streams: uniq(names).slice(0, 8), ref: { s: 'ani', id: m.id }, region: 'any', poster: aniPoster(m), img: aniImg(m), overview: plainText(m.description) };
   }
   async function omdbMeta(item, key) {
     var y = item.date ? item.date.slice(0, 4) : '';
@@ -1258,7 +1280,11 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     if (j.Error && /api key|limit/i.test(j.Error)) throw new Error(j.Error);
     if (j.Response === 'False') return null;
     var pst = j.Poster && j.Poster !== 'N/A' ? j.Poster : '';
-    return { genres: j.Genre && j.Genre !== 'N/A' ? j.Genre.split(/,\s*/) : [], streams: null, ref: null, region: null, poster: pst, img: pst };
+    return { genres: j.Genre && j.Genre !== 'N/A' ? j.Genre.split(/,\s*/) : [], streams: null, ref: null, region: null, poster: pst, img: pst, overview: j.Plot && j.Plot !== 'N/A' ? j.Plot : '' };
+  }
+  function plainText(h) {   // AniList descriptions contain <br> and <i> tags and HTML entities
+    var t = String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ''), ta = document.createElement('textarea');
+    ta.innerHTML = t; return ta.value.replace(/\n{3,}/g, '\n\n').trim();
   }
   function isAnime(i) { return /\(anime\)/i.test(i.title); }
   function canLookup(i) { return isAnime(i) || !!(K('tmdb-key') || (K('omdb-key') && !omdbBlocked())); }
@@ -1313,6 +1339,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
           if (m.ref) i.ref = m.ref;
           if (m.poster && !i.posterManual && (!i.poster || all)) i.poster = m.poster;   // keep an existing cover unless the whole list was refreshed
           if (m.img && !i.img) i.img = m.img;
+          if (m.overview && (!i.overview || all)) i.overview = m.overview;
           i.metaAt = today; done++;
         }
         if ((done + nomatch) > 0 && (done + nomatch) % 8 === 0) { save(); render(); }
@@ -1330,6 +1357,62 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   function autoMeta() { setTimeout(function () { runMeta('auto'); }, 60); }
   $('meta-update').addEventListener('click', function () { runMeta(wholeList() ? 'all' : 'scope'); });
   $('meta-stop').addEventListener('click', function () { metaStop = true; });
+
+  // ---------- details popup ----------
+  var detailTok = 0;
+  function extDefs(i) {
+    var q = encodeURIComponent(i.title.replace(/\s*\((anime|Japan[^)]*|HBO series[^)]*|live action|Greta[^)]*|MonsterVerse|2022|or the[^)]*)\)/ig, '').replace(/,\s*season\s*\d+/i, '').trim());
+    if (isAnime(i)) return [['AniList', i.ref && i.ref.s === 'ani' ? 'https://anilist.co/anime/' + i.ref.id : 'https://anilist.co/search/anime?search=' + q], ['MyAnimeList', 'https://myanimelist.net/search/all?q=' + q]];
+    return [['IMDb', 'https://www.imdb.com/find/?q=' + q], ['TMDB', i.ref && i.ref.s === 'tmdb' ? 'https://www.themoviedb.org/' + i.ref.t + '/' + i.ref.id : 'https://www.themoviedb.org/search?query=' + q], ['Letterboxd', 'https://letterboxd.com/search/' + q + '/']];
+  }
+  function drawDetails(i, desc, noteLink) {
+    var box = $('detail-body'); box.textContent = '';
+    var top = el('div', 'dd-top'); top.appendChild(coverEl(i));
+    var info = el('div', 'dd-info'), h = el('h2', '', i.title); h.id = 'detail-title'; info.appendChild(h);
+    var row = el('div', 'dd-row');
+    if (i.date) { row.appendChild(el('span', '', fmt(i.date))); var st = i.date <= today ? ['out', 'Out'] : ['soon', 'Upcoming']; row.appendChild(el('span', 'pill ' + st[0], st[1])); } else row.appendChild(el('span', 'pill tbd', 'TBD'));
+    if (i.score && i.score.v) row.appendChild(el('span', 'pill score', i.score.src + ' ' + i.score.v));
+    if (i.rating) row.appendChild(el('span', '', 'Your rating: ' + i.rating + ' of 5'));
+    info.appendChild(row);
+    var tags = el('div', 'dd-row');
+    if (i.plat) { var pp = el('span', 'pill plat', i.plat); var pc = PLAT_COLORS[i.plat.trim().toLowerCase()]; if (pc) pp.style.setProperty('--plat-c', pc); tags.appendChild(pp); }
+    (i.streams || []).forEach(function (n) { var sp = el('span', 'pill plat stream', n); var sc = PLAT_COLORS[n.trim().toLowerCase()]; if (sc) sp.style.setProperty('--plat-c', sc); sp.title = 'Streaming on ' + n; tags.appendChild(sp); });
+    (i.genres || []).forEach(function (g) { tags.appendChild(el('span', 'pill genre', g)); });
+    if (tags.children.length) info.appendChild(tags);
+    if (i.note) info.appendChild(el('div', 'dd-row', i.note));
+    top.appendChild(info); box.appendChild(top);
+    var p = el('p', 'dd-desc' + (i.overview ? '' : ' dim'), i.overview || desc || '');
+    if (!i.overview && noteLink) { p.appendChild(document.createTextNode(' ')); var a = el('a', '', 'Open API keys'); a.href = 'keys.html'; p.appendChild(a); p.appendChild(document.createTextNode('.')); }
+    box.appendChild(p);
+    var links = el('div', 'links dd-links');
+    extDefs(i).forEach(function (d) { var a = el('a', '', d[0]); a.href = d[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', d[0] + ' page for ' + i.title); links.appendChild(a); });
+    box.appendChild(links);
+    var act = el('div', 'dlg-actions');
+    var ed = el('button', '', 'Edit'); ed.type = 'button'; ed.addEventListener('click', function () { $('detail-dlg').close(); openEdit(i); });
+    var cl = el('button', 'primary', 'Close'); cl.type = 'button'; cl.addEventListener('click', function () { $('detail-dlg').close(); });
+    act.appendChild(cl); act.appendChild(ed); box.appendChild(act);
+  }
+  function openDetails(i) {
+    var dlg = $('detail-dlg'), tok = ++detailTok;
+    drawDetails(i, i.overview ? '' : 'Loading description...');
+    if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
+    if (i.overview) return;
+    if (!canLookup(i)) { drawDetails(i, 'Add a free TMDB or OMDb key to load descriptions for movies and series.', true); return; }
+    lookupMeta(i, getRegion()).then(function (m) {
+      if (m) {   // keep what the lookup found, filling gaps only
+        if (m.overview) i.overview = m.overview;
+        if (m.poster && !i.poster) i.poster = m.poster;
+        if (m.img && !i.img) i.img = m.img;
+        if (m.ref && !i.ref) i.ref = m.ref;
+        if (m.genres && m.genres.length && !(i.genres && i.genres.length)) i.genres = m.genres;
+        if (m.streams && !(i.streams && i.streams.length)) { i.streams = m.streams; i.metaRegion = m.region; }
+        if (!i.metaAt) i.metaAt = today;
+        save(); render();
+      }
+      if (tok === detailTok) drawDetails(i, m ? 'No description is available for this title.' : 'No description found for this title.');
+    }, function (e) { if (tok === detailTok) drawDetails(i, 'Could not load the description.' + (e && /TMDB|AniList|OMDb|limit|key/i.test(e.message || '') ? ' ' + e.message : ' Check your connection and try again.')); });
+  }
+  $('detail-dlg').addEventListener('click', function (e) { if (e.target === this) this.close(); });   // click the dimmed area to close
 
   load(); render();
 })();
