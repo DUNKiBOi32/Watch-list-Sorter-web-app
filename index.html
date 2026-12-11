@@ -27,7 +27,7 @@ label { display: flex; flex-direction: column; gap: 6px; font-size: .8125rem; fo
 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 li {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
-  display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
+  display: grid; grid-template-columns: auto 64px 1fr auto; gap: 14px; align-items: center;
 }
 li.has-img { position: relative; overflow: hidden; }
 li.has-img::before, li.has-img::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
@@ -60,6 +60,9 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
 .pill.stream { border-style: dashed; }
 #stream-region { max-width: 9.5rem; }
 #meta-status button { margin-left: 6px; padding: 2px 12px; }
+.cover { width: 64px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--line); box-shadow: var(--shadow); display: grid; place-items: center; color: var(--muted); }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cover svg { width: 26px; height: 26px; opacity: .6; }
 .item-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .edit, .del { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; padding: 6px 14px; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.4; }
 .edit svg, .del svg { width: 14px; height: 14px; flex: none; }
@@ -107,7 +110,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
 .keysbtn[data-state="none"] .kdot { background: var(--soon); }
 .keysbtn[data-state="none"] { border-color: color-mix(in srgb, var(--soon) 55%, var(--line)); }
 @media (max-width: 560px) { .top-right { flex-wrap: wrap; } }
-@media (max-width: 480px) { form, #edit-form { grid-template-columns: 1fr; } .top h1 { font-size: 1.35rem; } .sub { display: none; } }
+@media (max-width: 480px) { li { grid-template-columns: auto 48px 1fr; } .cover { width: 48px; } .item-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; } form, #edit-form { grid-template-columns: 1fr; } .top h1 { font-size: 1.35rem; } .sub { display: none; } }
 @media (prefers-reduced-motion: no-preference) { li { transition: border-color .15s, box-shadow .15s; } }
 </style>
 
@@ -247,6 +250,9 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     </label>
     <label class="full">Note (optional)
       <input type="text" id="e-note" placeholder="e.g. Director's cut" maxlength="100">
+    </label>
+    <label class="full">Cover image link (optional)
+      <input type="text" id="e-poster" placeholder="https://... (leave empty to find one automatically)" maxlength="500" inputmode="url">
     </label>
     <p class="err full" id="e-err" role="alert"></p>
     <div class="dlg-actions full">
@@ -458,6 +464,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     $('e-date').value = item.date || '';
     $('e-plat').value = item.plat || '';
     $('e-note').value = item.note || '';
+    $('e-poster').value = item.poster || '';
     $('e-err').textContent = '';
     var dlg = $('edit-dlg');
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
@@ -472,12 +479,26 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     if (items.some(function (x) { return x !== editingItem && norm(x.title) === norm(t); })) {
       $('e-err').textContent = 'Another item already has that title.'; return;
     }
-    if (editingItem.title !== t || editingItem.date !== d) { editingItem.metaAt = ''; delete editingItem.ref; delete editingItem.scanAt; }
+    var pu = $('e-poster').value.trim();
+    if (pu && !/^https?:\/\/\S+$/i.test(pu)) { $('e-err').textContent = 'The cover link must start with http:// or https://'; return; }
+    var changedTitle = editingItem.title !== t || editingItem.date !== d;
+    if (pu !== (editingItem.poster || '')) { if (pu) { editingItem.poster = pu; editingItem.posterManual = true; } else { delete editingItem.poster; delete editingItem.posterManual; editingItem.metaAt = ''; } }
+    else if (changedTitle && !editingItem.posterManual) delete editingItem.poster;
+    if (changedTitle) { editingItem.metaAt = ''; delete editingItem.ref; delete editingItem.scanAt; }
     editingItem.title = t; editingItem.date = d; editingItem.plat = p; editingItem.note = n;
     save(); render(); autoMeta();
     $('edit-dlg').close();
   });
 
+  var COVER_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></svg>';
+  function coverEl(i) {
+    var box = el('div', 'cover'), holder = function () { box.textContent = ''; box.innerHTML = COVER_ICON; };
+    if (i.poster && /^https?:\/\//.test(i.poster)) {
+      var im = el('img'); im.src = i.poster; im.alt = ''; im.loading = 'lazy'; im.decoding = 'async'; im.width = 64; im.height = 96;
+      im.addEventListener('error', holder); box.appendChild(im);
+    } else holder();
+    return box;
+  }
   function render() {
     var ul = $('list'); ul.textContent = '';
     items.forEach(function (i) { if (i.rating > 0) i.done = true; });
@@ -563,7 +584,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       var del = el('button', 'del'); del.innerHTML = ICON_DEL + '<span>Delete</span>'; del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + i.title);
       del.addEventListener('click', function () { items = items.filter(function (x) { return x !== i; }); save(); render(); showUndo(i); });
       actions.appendChild(ed); actions.appendChild(del);
-      li.appendChild(cb); li.appendChild(mid); li.appendChild(actions);
+      li.appendChild(cb); li.appendChild(coverEl(i)); li.appendChild(mid); li.appendChild(actions);
       ul.appendChild(li);
     });
     refreshMetaHint();
@@ -577,8 +598,8 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var dup = items.some(function (i) { return norm(i.title) === norm(t); });
     if (dup) { $('err').textContent = 'That title is already on the list.'; return; }
     $('err').textContent = '';
-    items.push({ addedAt: today, id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined, img: pendingImg || undefined });
-    pendingScore = null; pendingImg = '';
+    items.push({ addedAt: today, id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined, img: pendingImg || undefined, poster: pendingPoster || undefined });
+    pendingScore = null; pendingImg = ''; pendingPoster = '';
     save(); render(); autoMeta();
     $('f-title').value = ''; $('f-date').value = ''; $('f-plat').value = ''; $('dup-hint').textContent = '';
     $('f-title').focus();
@@ -651,8 +672,10 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     st.textContent = fail ? 'Stopped: ' + fail : 'Done. ' + n + ' looked up' + (skipped ? ', ' + skipped + ' skipped (add an OMDb key for movies and series)' : '') + '.';
   });
 
-  var pendingScore = null, pendingImg = '', fillTok = 0, fillT = null;
+  var pendingScore = null, pendingImg = '', pendingPoster = '', fillTok = 0, fillT = null;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tmdbPoster(x) { return x && x.poster_path ? 'https://image.tmdb.org/t/p/w185' + x.poster_path : ''; }
+  function aniPoster(x) { return (x && x.coverImage && x.coverImage.large) || ''; }
   function tmdbImg(x) { var p = x && (x.backdrop_path || x.poster_path); return p ? 'https://image.tmdb.org/t/p/w780' + p : ''; }
   function aniImg(x) { return (x && (x.bannerImage || (x.coverImage && x.coverImage.large))) || ''; }
   async function aniCands(t) {
@@ -663,7 +686,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       var sd = x.startDate || {}, name = x.title.english || x.title.romaji;
       var date = sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '';
       return { label: 'Anime: ' + name + (sd.year ? ' (' + sd.year + ')' : ''), title: name + ' (anime)', date: date, fran: function () { return aniFranchise(x.id); },
-        score: x.averageScore ? { src: 'AniList', v: x.averageScore + '/100' } : undefined, img: aniImg(x) };
+        score: x.averageScore ? { src: 'AniList', v: x.averageScore + '/100' } : undefined, img: aniImg(x), poster: aniPoster(x) };
     });
   }
   async function omdbCands(t, key) {
@@ -681,7 +704,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       else if (/^\d{4}/.test(d.Year || '')) date = d.Year.slice(0, 4) + '-01-01';
       return { label: (d.Type === 'series' ? 'Series: ' : 'Movie: ') + d.Title + ' (' + (d.Year || '?') + ')', title: d.Title, date: date, fran: d.Type === 'movie' ? function () { return tmdbFranchise(d.imdbID, K('tmdb-key')); } : null,
         score: d.imdbRating && d.imdbRating !== 'N/A' ? { src: 'IMDb', v: d.imdbRating + '/10' } : undefined,
-        img: d.Poster && d.Poster !== 'N/A' ? d.Poster : '' };
+        img: d.Poster && d.Poster !== 'N/A' ? d.Poster : '', poster: d.Poster && d.Poster !== 'N/A' ? d.Poster : '' };
     });
   }
   $('f-fill').addEventListener('click', async function () {
@@ -707,7 +730,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     out.forEach(function (c) {
       var b = el('button', '', c.label + (c.date ? ', ' + fmt(c.date) : ', no date')); b.type = 'button';
       b.addEventListener('click', function () {
-        $('f-title').value = c.title; $('f-date').value = c.date; pendingScore = c.score || null; pendingImg = c.img || '';
+        $('f-title').value = c.title; $('f-date').value = c.date; pendingScore = c.score || null; pendingImg = c.img || ''; pendingPoster = c.poster || '';
         box.textContent = ''; err.textContent = 'Filled. Add platform if you want, then press Add.';
       });
       var wrap = el('span', 'cand'); wrap.appendChild(b);
@@ -738,7 +761,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     return nodes.filter(function (m) { return m.format === 'TV' || m.format === 'MOVIE' || m.format === 'ONA'; }).map(function (m) {
       var sd = m.startDate || {};
       return { title: (m.title.english || m.title.romaji) + ' (anime)', date: sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '',
-        score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m) };
+        score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m), poster: aniPoster(m) };
     });
   }
   async function tmdbJson(u) { var j = await (await fetch(u)).json(); if (j.success === false) throw new Error(j.status_message || 'TMDB error'); return j; }
@@ -751,7 +774,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var d = await tmdbJson('https://api.themoviedb.org/3/movie/' + mv.id + '?' + k.slice(1));
     if (!d.belongs_to_collection) throw new Error('TMDB has no collection for this movie');
     var c = await tmdbJson('https://api.themoviedb.org/3/collection/' + d.belongs_to_collection.id + '?' + k.slice(1));
-    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x) }; });
+    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x), poster: tmdbPoster(x) }; });
   }
   function showFran(list, boxEl) {
     var box = boxEl || $('fran'); box.textContent = '';
@@ -768,7 +791,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     go.type = 'button'; no.type = 'button';
     go.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '', img: x.img || undefined }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '', img: x.img || undefined, poster: x.poster || undefined }); n++; } });
       save(); render(); autoMeta(); box.textContent = ''; $('cands').textContent = ''; $('err').textContent = 'Added ' + n + ' titles.';
       if (boxEl) box.textContent = 'Added ' + n + ' titles.';
     });
@@ -790,7 +813,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var d = await tmdbJson('https://api.themoviedb.org/3/movie/' + mvId + '?' + k);
     if (!d.belongs_to_collection) throw new Error('TMDB has no collection for this movie');
     var c = await tmdbJson('https://api.themoviedb.org/3/collection/' + d.belongs_to_collection.id + '?' + k);
-    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x) }; });
+    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x), poster: tmdbPoster(x) }; });
   }
   async function tmdbCands(t, key) {
     var j = await tmdbJson('https://api.themoviedb.org/3/search/multi?query=' + encodeURIComponent(t) + '&api_key=' + encodeURIComponent(key));
@@ -798,7 +821,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       var tv = r.media_type === 'tv', name = tv ? r.name : r.title, date = (tv ? r.first_air_date : r.release_date) || '';
       return { label: (tv ? 'Series: ' : 'Movie: ') + name + (date ? ' (' + date.slice(0, 4) + ')' : ''), title: name, date: date,
         score: r.vote_average ? { src: 'TMDB', v: r.vote_average.toFixed(1) + '/10' } : undefined,
-        img: tmdbImg(r),
+        img: tmdbImg(r), poster: tmdbPoster(r),
         fran: tv ? null : function () { return tmdbCollection(r.id, key); } };
     });
   }
@@ -821,7 +844,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       var key = x.media_type + x.id; if (seenA[key]) return; seenA[key] = 1;
       var tv = x.media_type === 'tv';
       A.push({ title: tv ? x.name : x.title, date: (tv ? x.first_air_date : x.release_date) || '', note: ch ? 'as ' + ch.slice(0, 40) : '',
-        score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) });
+        score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x), poster: tmdbPoster(x) });
     });
     var byId = {}, D = [];
     (c.crew || []).forEach(function (x) {
@@ -833,7 +856,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       var key = x.media_type + x.id, e = byId[key];
       if (!e) {
         e = byId[key] = { title: tv ? x.name : x.title, date: (tv ? x.first_air_date : x.release_date) || '', jobs: [],
-          score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) };
+          score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x), poster: tmdbPoster(x) };
         D.push(e);
       }
       if (e.jobs.indexOf(job) < 0) e.jobs.push(job);
@@ -908,7 +931,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   function aniItem(m, note) {
     var sd = m.startDate || {};
     return { title: (m.title.english || m.title.romaji) + ' (anime)', date: sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '', note: note || '',
-      score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m) };
+      score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m), poster: aniPoster(m) };
   }
   var ANI_MEDIA = 'id type format title{romaji english} startDate{year month day} averageScore bannerImage coverImage{large}';
   async function aniChain(id) {
@@ -1001,9 +1024,9 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
         var m = await tmdbJson('https://api.themoviedb.org/3/discover/movie?with_companies=' + st.c.id + '&sort_by=vote_count.desc&page=' + st.page + k);
         var t = await tmdbJson('https://api.themoviedb.org/3/discover/tv?with_companies=' + st.c.id + '&sort_by=vote_count.desc&page=' + st.page + k);
         (m.results || []).forEach(function (x) { var id = 'm' + x.id; if (st.seen[id]) return; st.seen[id] = 1;
-          st.list.push({ title: x.title, date: x.release_date || '', note: '', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) }); });
+          st.list.push({ title: x.title, date: x.release_date || '', note: '', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x), poster: tmdbPoster(x) }); });
         (t.results || []).forEach(function (x) { var id = 't' + x.id; if (st.seen[id]) return; st.seen[id] = 1;
-          st.list.push({ title: x.name, date: x.first_air_date || '', note: 'series', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) }); });
+          st.list.push({ title: x.name, date: x.first_air_date || '', note: 'series', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x), poster: tmdbPoster(x) }); });
         st.more = st.page < Math.max(m.total_pages || 0, t.total_pages || 0);
       }
     } catch (e) { box.textContent = 'Studio lookup failed: ' + (e.message || 'error'); return; }
@@ -1097,7 +1120,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     [add, skip, stop].forEach(function (b) { b.type = 'button'; });
     add.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score, img: x.img || tmdbImg(x) || undefined }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score, img: x.img || tmdbImg(x) || undefined, poster: x.poster || tmdbPoster(x) || undefined }); n++; } });
       save(); render(); autoMeta(); $('fetch-status').textContent = 'Added ' + n + ' titles.'; findMissing(false);
     });
     skip.addEventListener('click', function () { dismiss(coll.id); findMissing(false); });
@@ -1153,7 +1176,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   $('f-title').addEventListener('input', function () {
     clearTimeout(fillT);
     var v = this.value.trim();
-    if (v.length < 3) { fillTok++; pendingImg = ''; $('cands').textContent = ''; $('err').textContent = ''; return; }
+    if (v.length < 3) { fillTok++; pendingImg = ''; pendingPoster = ''; $('cands').textContent = ''; $('err').textContent = ''; return; }
     fillT = setTimeout(function () { $('f-fill').click(); }, 500);
   });
 
@@ -1219,22 +1242,23 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     if (res) ['flatrate', 'free', 'ads'].forEach(function (kind) {
       (res[kind] || []).slice().sort(function (a, b) { return (a.display_priority || 99) - (b.display_priority || 99); }).forEach(function (p) { names.push(streamName(p.provider_name)); });
     });
-    return { genres: (d.genres || []).map(function (g) { return g.name; }), streams: uniq(names).slice(0, 8), ref: ref, region: region };
+    return { genres: (d.genres || []).map(function (g) { return g.name; }), streams: uniq(names).slice(0, 8), ref: ref, region: region, poster: tmdbPoster(d), img: tmdbImg(d) };
   }
   async function aniMeta(item) {
-    var f = 'id genres externalLinks{site type}', d;
+    var f = 'id genres externalLinks{site type} coverImage{large} bannerImage', d;
     if (item.ref && item.ref.s === 'ani') d = await aniQuery('query($id:Int){Media(id:$id){' + f + '}}', { id: item.ref.id });
     else d = await aniQuery('query($s:String){Media(search:$s,type:ANIME){' + f + '}}', { s: clean(item.title) });
     var m = d && d.Media; if (!m) return null;
     var names = (m.externalLinks || []).filter(function (l) { return l.type === 'STREAMING'; }).map(function (l) { return streamName(l.site); });
-    return { genres: m.genres || [], streams: uniq(names).slice(0, 8), ref: { s: 'ani', id: m.id }, region: 'any' };
+    return { genres: m.genres || [], streams: uniq(names).slice(0, 8), ref: { s: 'ani', id: m.id }, region: 'any', poster: aniPoster(m), img: aniImg(m) };
   }
   async function omdbMeta(item, key) {
     var y = item.date ? item.date.slice(0, 4) : '';
     var j = await (await fetch('https://www.omdbapi.com/?apikey=' + encodeURIComponent(key) + '&t=' + encodeURIComponent(clean(item.title)) + (y ? '&y=' + y : ''))).json();
     if (j.Error && /api key|limit/i.test(j.Error)) throw new Error(j.Error);
     if (j.Response === 'False') return null;
-    return { genres: j.Genre && j.Genre !== 'N/A' ? j.Genre.split(/,\s*/) : [], streams: null, ref: null, region: null };
+    var pst = j.Poster && j.Poster !== 'N/A' ? j.Poster : '';
+    return { genres: j.Genre && j.Genre !== 'N/A' ? j.Genre.split(/,\s*/) : [], streams: null, ref: null, region: null, poster: pst, img: pst };
   }
   function isAnime(i) { return /\(anime\)/i.test(i.title); }
   function canLookup(i) { return isAnime(i) || !!(K('tmdb-key') || (K('omdb-key') && !omdbBlocked())); }
@@ -1248,10 +1272,10 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   // Scope: by default only titles that are new or never checked get looked up. "Whole list" checks everything.
   function dayAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
   function isRecent(i) { return !!i.addedAt && i.addedAt >= dayAgo(14); }          // added in the last 14 days
+  function needsDetail(i) { return !i.poster || (!(i.genres && i.genres.length) && !(i.streams && i.streams.length)); }
   function inMetaScope(i) {
     if (!i.metaAt || isRecent(i)) return true;                                       // never looked up, or recently added
-    var empty = !(i.genres && i.genres.length) && !(i.streams && i.streams.length);
-    return empty && i.metaAt < dayAgo(7);                                            // found nothing last time: try again after a week
+    return needsDetail(i) && i.metaAt < dayAgo(7);                                   // found nothing last time (or no cover): try again after a week
   }
   function wholeList() { return $('scope').value === 'all'; }
   var metaBusy = false, metaStop = false, metaHold = 0;
@@ -1262,8 +1286,8 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   }
   function refreshMetaHint() {
     if (metaBusy || Date.now() < metaHold) return;
-    var n = items.filter(function (i) { return !i.metaAt && canLookup(i); }).length;
-    if (n) metaNote(n + ' title' + (n === 1 ? ' has' : 's have') + ' no genres or platforms yet.', 'Update now'); else metaNote('');
+    var n = items.filter(function (i) { return (!i.metaAt || (needsDetail(i) && i.metaAt < dayAgo(7))) && canLookup(i); }).length;
+    if (n) metaNote(n + ' title' + (n === 1 ? ' has' : 's have') + ' no cover, genres or platforms yet.', 'Update now'); else metaNote('');
   }
   // mode: 'auto' = only titles never looked up (runs after adds), 'scope' = new and missing, 'all' = whole list
   async function runMeta(mode) {
@@ -1286,7 +1310,10 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
         else if (m === null) { i.metaAt = today; nomatch++; }
         else {
           i.genres = m.genres; if (m.streams) { i.streams = m.streams; i.metaRegion = m.region; }
-          if (m.ref) i.ref = m.ref; i.metaAt = today; done++;
+          if (m.ref) i.ref = m.ref;
+          if (m.poster && !i.posterManual && (!i.poster || all)) i.poster = m.poster;   // keep an existing cover unless the whole list was refreshed
+          if (m.img && !i.img) i.img = m.img;
+          i.metaAt = today; done++;
         }
         if ((done + nomatch) > 0 && (done + nomatch) % 8 === 0) { save(); render(); }
       } catch (e) { fail = String(e.message || e); if (!anime) break; }

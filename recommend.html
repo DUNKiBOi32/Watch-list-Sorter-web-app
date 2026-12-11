@@ -332,7 +332,7 @@ ul.res input:disabled { cursor: default; }
       if (have[norm(title)]) { skipped++; return; } have[norm(title)] = 1;
       var it = { addedAt: today, id: ++d.seq, title: title, date: x.date, plat: '', done: false, genres: x.genres.slice(), ref: x.ref,
         note: x.matched.length ? 'Recommended: ' + x.genres.filter(function (n) { return keysOf(n).some(function (kk) { return x.matched.indexOf(kk) >= 0; }); }).slice(0, 2).join(', ') : 'Recommended' };
-      if (x.score) it.score = x.score; if (x.img) it.img = x.img;
+      if (x.score) it.score = x.score; if (x.img) it.img = x.img; if (x.poster) it.poster = x.poster;
       d.items.push(it); added++;
     });
     if (!wr(LIST_KEY, JSON.stringify({ items: d.items, seq: d.seq }))) { setStatus('Could not save to this browser. Storage may be full or blocked.', true); return; }
