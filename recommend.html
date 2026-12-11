@@ -330,7 +330,7 @@ ul.res input:disabled { cursor: default; }
     Object.keys(state.picked).forEach(function (k) {
       var x = state.picked[k], title = x.kind === 'anime' ? x.title + ' (anime)' : x.title;
       if (have[norm(title)]) { skipped++; return; } have[norm(title)] = 1;
-      var it = { id: ++d.seq, title: title, date: x.date, plat: '', done: false, genres: x.genres.slice(), ref: x.ref,
+      var it = { addedAt: today, id: ++d.seq, title: title, date: x.date, plat: '', done: false, genres: x.genres.slice(), ref: x.ref,
         note: x.matched.length ? 'Recommended: ' + x.genres.filter(function (n) { return keysOf(n).some(function (kk) { return x.matched.indexOf(kk) >= 0; }); }).slice(0, 2).join(', ') : 'Recommended' };
       if (x.score) it.score = x.score; if (x.img) it.img = x.img;
       d.items.push(it); added++;

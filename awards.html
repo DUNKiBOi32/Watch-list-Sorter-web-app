@@ -291,7 +291,7 @@ main { padding-bottom: 8px; }
     Object.keys(state.picked).forEach(function (k) {
       var x = state.picked[k]; if (have[norm(x.title)]) { skipped++; return; }
       have[norm(x.title)] = 1;
-      d.items.push({ id: ++d.seq, title: x.title, date: x.date, plat: '', done: false,
+      d.items.push({ addedAt: new Date().toISOString().slice(0, 10), id: ++d.seq, title: x.title, date: x.date, plat: '', done: false,
         note: (x.kind === 'W' ? 'Oscar winner: ' : 'Oscar nominee: ') + state.cat.name + (x.year ? ' ' + x.year : '') });
       added++;
     });
