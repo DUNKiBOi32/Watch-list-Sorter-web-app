@@ -31,15 +31,23 @@ li {
 }
 li.has-img { position: relative; overflow: hidden; }
 li.has-img::before, li.has-img::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
-li.has-img::before { background-image: var(--card-img); background-size: cover; background-position: center; opacity: .34; }
-:root[data-theme="dark"] li.has-img::before { opacity: .28; }
+li.has-img::before { background-image: var(--card-img); background-size: cover; background-position: center 25%; }
 li.has-img::after {
+  /* solid enough behind the text on the left, fading out so the picture shows clearly on the right */
   background: linear-gradient(90deg,
-    color-mix(in srgb, var(--surface) 92%, transparent) 0%,
-    color-mix(in srgb, var(--surface) 78%, transparent) 55%,
-    color-mix(in srgb, var(--surface) 90%, transparent) 100%);
+    color-mix(in srgb, var(--surface) 97%, transparent) 0%,
+    color-mix(in srgb, var(--surface) 90%, transparent) 36%,
+    color-mix(in srgb, var(--surface) 52%, transparent) 62%,
+    color-mix(in srgb, var(--surface) 12%, transparent) 100%);
 }
 li.has-img > * { position: relative; z-index: 1; }
+li.has-img .title, li.has-img .meta { text-shadow: 0 0 8px var(--surface), 0 0 3px var(--surface); }   /* keeps plain text readable over the picture */
+@media (max-width: 480px) {   /* text fills the whole card on phones, so keep more cover over the picture */
+  li.has-img::after { background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface) 96%, transparent) 0%,
+    color-mix(in srgb, var(--surface) 86%, transparent) 55%,
+    color-mix(in srgb, var(--surface) 62%, transparent) 100%); }
+}
 li:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: var(--shadow-hover); }
 li.done .title { text-decoration: line-through; color: var(--muted); }
 li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
@@ -71,7 +79,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
   background: color-mix(in srgb, var(--plat-c, var(--accent)) 14%, var(--surface-2));
 }
 .meta .lbl { font-size: .75rem; color: var(--muted); }
-.pill.genre { color: var(--muted); background: transparent; }
+.pill.genre { color: var(--muted); background: color-mix(in srgb, var(--surface) 72%, transparent); }
 .pill.stream { border-style: dashed; }
 #stream-region { max-width: 9.5rem; }
 #meta-status button { margin-left: 6px; padding: 2px 12px; }
@@ -81,9 +89,9 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
 .item-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .edit, .del { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; padding: 6px 14px; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.4; }
 .edit svg, .del svg { width: 14px; height: 14px; flex: none; }
-.edit { color: var(--link); background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.edit { color: var(--link); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 .edit:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, transparent) !important; border-color: var(--accent) !important; }
-.del { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+.del { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, var(--surface)); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
 .del:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 18%, transparent) !important; border-color: var(--danger) !important; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
 .controls input[type="text"] { flex: 1 1 200px; box-shadow: var(--shadow); background: var(--surface); }
