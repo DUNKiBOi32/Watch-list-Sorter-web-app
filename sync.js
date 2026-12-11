@@ -61,7 +61,7 @@
         r.done = !!(r.done || l.done); r.rating = Math.max(r.rating || 0, l.rating || 0);
         r.date = r.date || l.date; r.plat = r.plat || l.plat; r.note = r.note || l.note;
         if (!(r.score && r.score.v) && l.score) r.score = l.score;
-        ['genres', 'streams', 'ref', 'metaAt', 'metaRegion', 'addedAt', 'scanAt'].forEach(function (f) { if (r[f] == null && l[f] != null) r[f] = l[f]; });
+        ['genres', 'streams', 'ref', 'metaAt', 'metaRegion', 'addedAt', 'scanAt', 'poster', 'posterManual'].forEach(function (f) { if (r[f] == null && l[f] != null) r[f] = l[f]; });
       } else {
         var n = Object.assign({}, l); n.id = ++out.seq; out.items.push(n); byKey[k] = n;
       }
