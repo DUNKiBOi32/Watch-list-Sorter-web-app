@@ -29,6 +29,17 @@ li {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
   display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center;
 }
+li.has-img { position: relative; overflow: hidden; }
+li.has-img::before, li.has-img::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+li.has-img::before { background-image: var(--card-img); background-size: cover; background-position: center; opacity: .34; }
+:root[data-theme="dark"] li.has-img::before { opacity: .28; }
+li.has-img::after {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--surface) 92%, transparent) 0%,
+    color-mix(in srgb, var(--surface) 78%, transparent) 55%,
+    color-mix(in srgb, var(--surface) 90%, transparent) 100%);
+}
+li.has-img > * { position: relative; z-index: 1; }
 li:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--line)); box-shadow: var(--shadow-hover); }
 li.done .title { text-decoration: line-through; color: var(--muted); }
 li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; }
@@ -39,8 +50,21 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
 .pill.soon { color: var(--soon); border-color: color-mix(in srgb, var(--soon) 45%, transparent); background: color-mix(in srgb, var(--soon) 12%, transparent); }
 .pill.tbd { color: var(--muted); }
 .pill.score { color: var(--fg); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.del { padding: 6px 12px; color: var(--danger); font-size: .8125rem; background: none; border-color: transparent; }
+.pill.plat {
+  color: var(--fg);
+  border-color: color-mix(in srgb, var(--plat-c, var(--accent)) 42%, transparent);
+  background: color-mix(in srgb, var(--plat-c, var(--accent)) 14%, var(--surface-2));
+}
+.item-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
+.edit, .del { padding: 6px 12px; font-size: .8125rem; background: none; border-color: transparent; }
+.edit { color: var(--link); }
+.edit:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+.del { color: var(--danger); }
 .del:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent) !important; border-color: color-mix(in srgb, var(--danger) 35%, transparent) !important; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
+.controls input[type="text"] { flex: 1 1 200px; box-shadow: var(--shadow); background: var(--surface); }
+.controls select { box-shadow: var(--shadow); }
+#edit-form { padding: 8px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .sep { color: var(--muted); font-size: .75rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin: 10px 0 0; }
 .empty { color: var(--muted); text-align: center; padding: 36px 0; background: none; border-style: dashed; box-shadow: none; }
 .persons { padding: 4px 18px; }
@@ -77,8 +101,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
 .keysbtn[data-state="none"] .kdot { background: var(--soon); }
 .keysbtn[data-state="none"] { border-color: color-mix(in srgb, var(--soon) 55%, var(--line)); }
 @media (max-width: 560px) { .top-right { flex-wrap: wrap; } }
-section > input[type="text"] { box-shadow: var(--shadow); background: var(--surface); }
-@media (max-width: 480px) { form { grid-template-columns: 1fr; } .top h1 { font-size: 1.35rem; } .sub { display: none; } }
+@media (max-width: 480px) { form, #edit-form { grid-template-columns: 1fr; } .top h1 { font-size: 1.35rem; } .sub { display: none; } }
 @media (prefers-reduced-motion: no-preference) { li { transition: border-color .15s, box-shadow .15s; } }
 </style>
 
@@ -153,14 +176,26 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   </details>
 
   <section>
-    <input type="text" id="search" placeholder="Search your list" aria-label="Search your list" style="margin-bottom:12px">
+    <div class="controls">
+      <input type="text" id="search" placeholder="Search your list" aria-label="Search your list">
+      <select id="filter-plat" aria-label="Filter by platform">
+        <option value="">All platforms</option>
+      </select>
+      <select id="sort-by" aria-label="Sort by">
+        <option value="date-asc">Release Date (Oldest first)</option>
+        <option value="date-desc">Release Date (Newest first)</option>
+        <option value="rating-desc">My Rating (Highest first)</option>
+        <option value="score-desc">Score (Highest first)</option>
+        <option value="added-desc">Recently Added</option>
+        <option value="title-asc">Title (A–Z)</option>
+      </select>
+    </div>
     <div class="bar">
       <span class="count" id="count"></span>
       <div class="tools">
         <button type="button" id="fetch-scores">Fetch scores</button>
         <button type="button" id="find-missing">Find missing films</button>
         <button type="button" id="backup">Copy backup</button>
-        <button type="button" id="clear-ex" hidden>Remove examples</button>
       </div>
     </div>
     <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Use the API keys button at the top. AniList needs no key.</p>
@@ -179,6 +214,34 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     <p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings and metadata also come from OMDb and AniList.</p>
   </section>
 </main>
+
+<dialog id="edit-dlg" aria-labelledby="edit-dlg-title">
+  <h2 id="edit-dlg-title">Edit title</h2>
+  <form id="edit-form" autocomplete="off">
+    <label class="full">Title
+      <input type="text" id="e-title" maxlength="120" required>
+    </label>
+    <label>Release date
+      <input type="date" id="e-date">
+    </label>
+    <label>Platform (optional)
+      <input type="text" id="e-plat" placeholder="e.g. Netflix" maxlength="40">
+    </label>
+    <label class="full">Note (optional)
+      <input type="text" id="e-note" placeholder="e.g. Director's cut" maxlength="100">
+    </label>
+    <p class="err full" id="e-err" role="alert"></p>
+    <div class="dlg-actions full">
+      <button type="submit" class="primary">Save changes</button>
+      <button type="button" id="e-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden>
+  <span id="toast-msg"></span>
+  <button type="button" id="toast-undo">Undo</button>
+</div>
 
 <script>
 (function () {
@@ -205,24 +268,195 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1] - 1];
     return m + ' ' + (+p[2]) + ', ' + p[0];
   }
+  var PLATFORMS = [
+    'Netflix', 'Prime Video', 'Disney+', 'Max', 'Hulu', 'Apple TV+', 'Crunchyroll',
+    'Paramount+', 'Peacock', 'YouTube', 'YouTube Premium', 'Tubi', 'MUBI',
+    'Criterion Channel', 'Shudder', 'HBO', 'BBC iPlayer', 'SonyLIV', 'JioCinema',
+    'Hotstar', 'Disney+ Hotstar', 'Zee5', 'Viki', 'HIDIVE', 'Plex', 'Pluto TV',
+    'Freevee', 'Roku Channel', 'Kanopy', 'Hoopla', 'Starz', 'Showtime', 'MGM+',
+    'AMC+', 'BritBox', 'Acorn TV', 'Discovery+', 'ESPN+', 'DAZN', 'Stan', 'Binge',
+    'Crave', 'ITVX', 'Channel 4', 'Now TV', 'Sky Go', 'Canal+', 'Arte', 'Viaplay',
+    'Rakuten TV', 'Vudu', 'Fandango at Home', 'Apple TV', 'Google TV',
+    'Theatre / Cinema', 'Blu-ray / DVD'
+  ];
+  var PLAT_COLORS = {
+    'netflix': '#e50914', 'prime video': '#00a8e1', 'disney+': '#113ccf',
+    'disney+ hotstar': '#113ccf', 'hotstar': '#113ccf', 'max': '#002be7',
+    'hbo': '#5822b4', 'hulu': '#1ce783', 'apple tv+': '#6b7280', 'apple tv': '#6b7280',
+    'crunchyroll': '#f47521', 'paramount+': '#0064ff', 'peacock': '#008891',
+    'youtube': '#ff0000', 'youtube premium': '#ff0000', 'tubi': '#fa382f',
+    'mubi': '#001489', 'shudder': '#9e1b1b', 'criterion channel': '#64748b',
+    'bbc iplayer': '#ff4c98', 'sonyliv': '#0066cc', 'jiocinema': '#d9008d',
+    'zee5': '#8230c6', 'viki': '#1c84ff', 'hidive': '#00aeef', 'plex': '#e5a00d',
+    'pluto tv': '#eab308', 'starz': '#1e293b', 'showtime': '#b91c1c', 'amc+': '#0ea5e9'
+  };
+  function attachPlatformAutocomplete(inp) {
+    if (!inp || inp.dataset.acReady) return;
+    inp.dataset.acReady = '1';
+    var wrap = document.createElement('div');
+    wrap.className = 'plat-wrap';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var menu = document.createElement('div');
+    menu.className = 'plat-menu';
+    menu.setAttribute('role', 'listbox');
+    menu.hidden = true;
+    wrap.appendChild(menu);
+    var idx = -1, matches = [];
+    function close() { menu.hidden = true; idx = -1; }
+    function pick(val) { inp.value = val; close(); }
+    function draw(list) {
+      matches = list; idx = -1; menu.textContent = '';
+      if (!list.length) { close(); return; }
+      list.forEach(function (name, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'plat-opt'; b.textContent = name;
+        b.setAttribute('role', 'option');
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); pick(name); });
+        menu.appendChild(b);
+      });
+      menu.hidden = false;
+    }
+    function filter() {
+      var q = inp.value.trim().toLowerCase();
+      var list = q ? PLATFORMS.filter(function (p) { return p.toLowerCase().indexOf(q) >= 0; }) : PLATFORMS.slice(0, 12);
+      if (list.length === 1 && list[0].toLowerCase() === q) list = [];
+      draw(list.slice(0, 12));
+    }
+    function highlight() {
+      var opts = menu.querySelectorAll('.plat-opt');
+      opts.forEach(function (o, i) {
+        o.classList.toggle('active', i === idx);
+        if (i === idx) o.scrollIntoView({ block: 'nearest' });
+      });
+    }
+    inp.addEventListener('focus', filter);
+    inp.addEventListener('input', filter);
+    inp.addEventListener('keydown', function (e) {
+      if (menu.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); idx = (idx + 1) % matches.length; highlight(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); idx = (idx - 1 + matches.length) % matches.length; highlight(); }
+      else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); pick(matches[idx]); }
+      else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    });
+    inp.addEventListener('blur', function () { setTimeout(close, 120); });
+  }
+
+  var sortMode = (function () { try { return localStorage.getItem('watchlist-sort') || 'date-asc'; } catch (e) { return 'date-asc'; } })();
+  if ($('sort-by')) $('sort-by').value = sortMode;
+  function parseScore(s) {
+    if (!s || !s.v) return -1;
+    var m = /^([\d.]+)\s*\/\s*(\d+)/.exec(String(s.v));
+    if (!m) return -1;
+    var n = parseFloat(m[1]), d = parseFloat(m[2]);
+    return d > 0 ? (n / d) * 100 : -1;
+  }
   function sorted() {
     return items.slice().sort(function (a, b) {
-      var ka = a.key || a.date, kb = b.key || b.date;
-      if (ka && kb) return ka < kb ? -1 : ka > kb ? 1 : a.id - b.id;
-      if (ka) return -1;
-      if (kb) return 1;
+      if (sortMode === 'date-desc') {
+        if (a.date && b.date) return a.date > b.date ? -1 : a.date < b.date ? 1 : a.id - b.id;
+        if (a.date) return -1;
+        if (b.date) return 1;
+        return a.id - b.id;
+      }
+      if (sortMode === 'rating-desc') {
+        var ra = a.rating || 0, rb = b.rating || 0;
+        if (ra !== rb) return rb - ra;
+        return b.id - a.id;
+      }
+      if (sortMode === 'score-desc') {
+        var sa = parseScore(a.score), sb = parseScore(b.score);
+        if (sa !== sb) return sb - sa;
+        return b.id - a.id;
+      }
+      if (sortMode === 'added-desc') return b.id - a.id;
+      if (sortMode === 'title-asc') {
+        var ta = norm(a.title), tb = norm(b.title);
+        return ta < tb ? -1 : ta > tb ? 1 : a.id - b.id;
+      }
+      if (a.date && b.date) return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id;
+      if (a.date) return -1;
+      if (b.date) return 1;
       return a.id - b.id;
     });
   }
   var tab = (function () { try { return localStorage.getItem('watchlist-tab') === 'done' ? 'done' : 'watch'; } catch (e) { return 'watch'; } })();
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function refreshPlatFilter() {
+    var sel = $('filter-plat'); if (!sel) return;
+    var cur = sel.value, seen = {}, list = [];
+    items.forEach(function (i) {
+      var p = (i.plat || '').trim();
+      if (!p) return;
+      var k = p.toLowerCase();
+      if (!seen[k]) { seen[k] = p; list.push(p); }
+    });
+    list.sort(function (a, b) { return a.toLowerCase().localeCompare(b.toLowerCase()); });
+    sel.textContent = '';
+    var allOpt = document.createElement('option'); allOpt.value = ''; allOpt.textContent = 'All platforms';
+    sel.appendChild(allOpt);
+    list.forEach(function (p) {
+      var o = document.createElement('option'); o.value = p.toLowerCase(); o.textContent = p;
+      sel.appendChild(o);
+    });
+    sel.value = seen[cur] ? cur : '';
+  }
+
+  var toastTimer = null, undoItem = null;
+  function hideToast() { clearTimeout(toastTimer); toastTimer = null; undoItem = null; $('toast').hidden = true; }
+  function showUndo(item) {
+    clearTimeout(toastTimer);
+    undoItem = item;
+    $('toast-msg').textContent = 'Removed ' + item.title;
+    $('toast').hidden = false;
+    toastTimer = setTimeout(hideToast, 5000);
+  }
+  $('toast-undo').addEventListener('click', function () {
+    if (!undoItem) return;
+    var restored = undoItem;
+    hideToast();
+    if (!items.some(function (x) { return x.id === restored.id; })) items.push(restored);
+    save(); render();
+  });
+
+  var editingItem = null;
+  function openEdit(item) {
+    editingItem = item;
+    $('e-title').value = item.title || '';
+    $('e-date').value = item.date || '';
+    $('e-plat').value = item.plat || '';
+    $('e-note').value = item.note || '';
+    $('e-err').textContent = '';
+    var dlg = $('edit-dlg');
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    $('e-title').focus();
+  }
+  $('e-cancel').addEventListener('click', function () { $('edit-dlg').close(); });
+  $('edit-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!editingItem) return;
+    var t = $('e-title').value.trim(), d = $('e-date').value, p = $('e-plat').value.trim(), n = $('e-note').value.trim();
+    if (!t) { $('e-err').textContent = 'Enter a title first.'; $('e-title').focus(); return; }
+    if (items.some(function (x) { return x !== editingItem && norm(x.title) === norm(t); })) {
+      $('e-err').textContent = 'Another item already has that title.'; return;
+    }
+    editingItem.title = t; editingItem.date = d; editingItem.plat = p; editingItem.note = n;
+    save(); render();
+    $('edit-dlg').close();
+  });
 
   function render() {
     var ul = $('list'); ul.textContent = '';
     items.forEach(function (i) { if (i.rating > 0) i.done = true; });
+    refreshPlatFilter();
     var all = sorted();
     var qs = norm($('search').value);
-    var match = function (i) { return !qs || norm(i.title).indexOf(qs) >= 0; };
+    var pf = ($('filter-plat') && $('filter-plat').value) || '';
+    var match = function (i) {
+      if (qs && norm(i.title).indexOf(qs) < 0) return false;
+      if (pf && (i.plat || '').trim().toLowerCase() !== pf) return false;
+      return true;
+    };
     var nWatch = items.filter(function (i) { return !i.done && match(i); }).length;
     var nDone = items.filter(function (i) { return i.done && match(i); }).length;
     $('tab-watch').textContent = 'To watch (' + nWatch + ')'; $('tab-done').textContent = 'Watched (' + nDone + ')';
@@ -232,12 +466,12 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     var shown = all.filter(function (i) { return (tab === 'done') === !!i.done && match(i); });
     var watched = items.filter(function (i) { return i.done; }).length;
     $('count').textContent = items.length + ' titles, ' + watched + ' watched';
-    $('clear-ex').hidden = !items.some(function (i) { return i.ex; });
-    if (!shown.length) { ul.appendChild(el('li', 'empty', qs ? (otherCount ? otherCount + ' match' + (otherCount === 1 ? '' : 'es') + ' in ' + (tab === 'done' ? 'To watch' : 'Watched') + '.' : 'Not on your list. Nothing matches "' + $('search').value.trim() + '".') : !items.length ? 'Nothing yet. Add your first title above.' : tab === 'done' ? 'Nothing watched yet. Tick a title or give it stars and it moves here.' : 'Everything is watched.')); ul.lastChild.style.display = 'block'; }
-    var undatedShown = false;
+    if (!shown.length) { ul.appendChild(el('li', 'empty', (qs || pf) ? (otherCount ? otherCount + ' match' + (otherCount === 1 ? '' : 'es') + ' in ' + (tab === 'done' ? 'To watch' : 'Watched') + '.' : 'No matching titles.') : !items.length ? 'Nothing yet. Add your first title above.' : tab === 'done' ? 'Nothing watched yet. Tick a title or give it stars and it moves here.' : 'Everything is watched.')); ul.lastChild.style.display = 'block'; }
+    var undatedShown = false, dateSort = sortMode === 'date-asc' || sortMode === 'date-desc';
     shown.forEach(function (i) {
-      if (!i.date && !undatedShown) { undatedShown = true; ul.appendChild(el('p', 'sep', 'No date yet')); }
-      var li = el('li', '');
+      if (dateSort && !i.date && !undatedShown) { undatedShown = true; ul.appendChild(el('p', 'sep', 'No date yet')); }
+      var li = el('li', i.img ? 'has-img' : '');
+      if (i.img) li.style.setProperty('--card-img', 'url("' + encodeURI(i.img).replace(/"/g, '%22') + '")');
       var cb = el('input'); cb.type = 'checkbox'; cb.checked = i.done; cb.setAttribute('aria-label', 'Watched: ' + i.title);
       cb.title = i.done ? 'Move back to To watch (clears the rating)' : 'Mark as watched';
       cb.addEventListener('change', function () { i.done = cb.checked; if (!i.done) i.rating = 0; save(); render(); });
@@ -249,7 +483,12 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         var st = i.date <= today ? ['out', 'Out'] : ['soon', 'Upcoming'];
         meta.appendChild(el('span', 'pill ' + st[0], st[1]));
       } else meta.appendChild(el('span', 'pill tbd', 'TBD'));
-      if (i.plat) meta.appendChild(el('span', '', i.plat));
+      if (i.plat) {
+        var pp = el('span', 'pill plat', i.plat);
+        var pc = PLAT_COLORS[i.plat.trim().toLowerCase()];
+        if (pc) pp.style.setProperty('--plat-c', pc);
+        meta.appendChild(pp);
+      }
       if (i.score && i.score.v) meta.appendChild(el('span', 'pill score', i.score.src + ' ' + i.score.v));
       if (i.note) meta.appendChild(el('span', '', i.note));
       mid.appendChild(meta);
@@ -273,9 +512,13 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         links.appendChild(a);
       });
       mid.appendChild(links);
+      var actions = el('div', 'item-actions');
+      var ed = el('button', 'edit', 'Edit'); ed.type = 'button'; ed.setAttribute('aria-label', 'Edit ' + i.title);
+      ed.addEventListener('click', function () { openEdit(i); });
       var del = el('button', 'del', 'Delete'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + i.title);
-      del.addEventListener('click', function () { items = items.filter(function (x) { return x !== i; }); save(); render(); });
-      li.appendChild(cb); li.appendChild(mid); li.appendChild(del);
+      del.addEventListener('click', function () { items = items.filter(function (x) { return x !== i; }); save(); render(); showUndo(i); });
+      actions.appendChild(ed); actions.appendChild(del);
+      li.appendChild(cb); li.appendChild(mid); li.appendChild(actions);
       ul.appendChild(li);
     });
     $('foot').textContent = items.length ? 'Prequels sit ahead of the film they lead into. New titles sort by their date. Saved in this browser only. Scores come from OMDb (IMDb ratings) and AniList.' : '';
@@ -288,8 +531,8 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     var dup = items.some(function (i) { return norm(i.title) === norm(t); });
     if (dup) { $('err').textContent = 'That title is already on the list.'; return; }
     $('err').textContent = '';
-    items.push({ id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined });
-    pendingScore = null;
+    items.push({ id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined, img: pendingImg || undefined });
+    pendingScore = null; pendingImg = '';
     save(); render();
     $('f-title').value = ''; $('f-date').value = ''; $('f-plat').value = ''; $('dup-hint').textContent = '';
     $('f-title').focus();
@@ -297,7 +540,14 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   function setTab(t) { tab = t; try { localStorage.setItem('watchlist-tab', t); } catch (e) {} render(); }
   $('tab-watch').addEventListener('click', function () { setTab('watch'); });
   $('tab-done').addEventListener('click', function () { setTab('done'); });
-  $('clear-ex').addEventListener('click', function () { items = items.filter(function (i) { return !i.ex; }); save(); render(); });
+  $('filter-plat').addEventListener('change', render);
+  $('sort-by').addEventListener('change', function () {
+    sortMode = this.value;
+    try { localStorage.setItem('watchlist-sort', sortMode); } catch (e) {}
+    render();
+  });
+  attachPlatformAutocomplete($('f-plat'));
+  attachPlatformAutocomplete($('e-plat'));
 
   $('backup').addEventListener('click', function () {
     var txt = JSON.stringify({ items: items, seq: seq }), b = $('backup');
@@ -354,17 +604,19 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     st.textContent = fail ? 'Stopped: ' + fail : 'Done. ' + n + ' looked up' + (skipped ? ', ' + skipped + ' skipped (add an OMDb key for movies and series)' : '') + '.';
   });
 
-  var pendingScore = null, fillTok = 0, fillT = null;
+  var pendingScore = null, pendingImg = '', fillTok = 0, fillT = null;
   function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function tmdbImg(x) { var p = x && (x.backdrop_path || x.poster_path); return p ? 'https://image.tmdb.org/t/p/w780' + p : ''; }
+  function aniImg(x) { return (x && (x.bannerImage || (x.coverImage && x.coverImage.large))) || ''; }
   async function aniCands(t) {
     var r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query: 'query($s:String){Page(perPage:3){media(search:$s,type:ANIME){id title{romaji english} startDate{year month day} averageScore}}}', variables: { s: t } }) });
+      body: JSON.stringify({ query: 'query($s:String){Page(perPage:3){media(search:$s,type:ANIME){id title{romaji english} startDate{year month day} averageScore bannerImage coverImage{large}}}}', variables: { s: t } }) });
     var j = await r.json(), m = (j.data && j.data.Page && j.data.Page.media) || [];
     return m.map(function (x) {
       var sd = x.startDate || {}, name = x.title.english || x.title.romaji;
       var date = sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '';
       return { label: 'Anime: ' + name + (sd.year ? ' (' + sd.year + ')' : ''), title: name + ' (anime)', date: date, fran: function () { return aniFranchise(x.id); },
-        score: x.averageScore ? { src: 'AniList', v: x.averageScore + '/100' } : undefined };
+        score: x.averageScore ? { src: 'AniList', v: x.averageScore + '/100' } : undefined, img: aniImg(x) };
     });
   }
   async function omdbCands(t, key) {
@@ -381,7 +633,8 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       if (m && mon[m[2]]) date = m[3] + '-' + pad(mon[m[2]]) + '-' + pad(+m[1]);
       else if (/^\d{4}/.test(d.Year || '')) date = d.Year.slice(0, 4) + '-01-01';
       return { label: (d.Type === 'series' ? 'Series: ' : 'Movie: ') + d.Title + ' (' + (d.Year || '?') + ')', title: d.Title, date: date, fran: d.Type === 'movie' ? function () { return tmdbFranchise(d.imdbID, K('tmdb-key')); } : null,
-        score: d.imdbRating && d.imdbRating !== 'N/A' ? { src: 'IMDb', v: d.imdbRating + '/10' } : undefined };
+        score: d.imdbRating && d.imdbRating !== 'N/A' ? { src: 'IMDb', v: d.imdbRating + '/10' } : undefined,
+        img: d.Poster && d.Poster !== 'N/A' ? d.Poster : '' };
     });
   }
   $('f-fill').addEventListener('click', async function () {
@@ -407,7 +660,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     out.forEach(function (c) {
       var b = el('button', '', c.label + (c.date ? ', ' + fmt(c.date) : ', no date')); b.type = 'button';
       b.addEventListener('click', function () {
-        $('f-title').value = c.title; $('f-date').value = c.date; pendingScore = c.score || null;
+        $('f-title').value = c.title; $('f-date').value = c.date; pendingScore = c.score || null; pendingImg = c.img || '';
         box.textContent = ''; err.textContent = 'Filled. Add platform if you want, then press Add.';
       });
       var wrap = el('span', 'cand'); wrap.appendChild(b);
@@ -426,7 +679,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       var cur = queue.shift(); if (seen[cur]) continue; seen[cur] = 1; n++;
       st.textContent = 'Following prequels and sequels... ' + n;
       var r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ query: 'query($id:Int){Media(id:$id){id title{romaji english} format startDate{year month day} averageScore relations{edges{relationType node{id type}}}}}', variables: { id: cur } }) });
+        body: JSON.stringify({ query: 'query($id:Int){Media(id:$id){id title{romaji english} format startDate{year month day} averageScore bannerImage coverImage{large} relations{edges{relationType node{id type}}}}}', variables: { id: cur } }) });
       var j = await r.json();
       if (!j.data || !j.data.Media) throw new Error('AniList rate limit or error, try again in a minute');
       var m = j.data.Media; nodes.push(m);
@@ -438,7 +691,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     return nodes.filter(function (m) { return m.format === 'TV' || m.format === 'MOVIE' || m.format === 'ONA'; }).map(function (m) {
       var sd = m.startDate || {};
       return { title: (m.title.english || m.title.romaji) + ' (anime)', date: sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '',
-        score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined };
+        score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m) };
     });
   }
   async function tmdbJson(u) { var j = await (await fetch(u)).json(); if (j.success === false) throw new Error(j.status_message || 'TMDB error'); return j; }
@@ -451,12 +704,11 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     var d = await tmdbJson('https://api.themoviedb.org/3/movie/' + mv.id + '?' + k.slice(1));
     if (!d.belongs_to_collection) throw new Error('TMDB has no collection for this movie');
     var c = await tmdbJson('https://api.themoviedb.org/3/collection/' + d.belongs_to_collection.id + '?' + k.slice(1));
-    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '' }; });
+    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x) }; });
   }
   function showFran(list, boxEl) {
     var box = boxEl || $('fran'); box.textContent = '';
     list.sort(function (a, b) { return a.date && b.date ? (a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : a.date ? -1 : b.date ? 1 : 0; });
-    var norm = function (t) { return t.toLowerCase().replace(/\s*\(anime\)/, ''); };
     var have = items.map(function (i) { return norm(i.title); }), checks = [];
     box.appendChild(el('p', 'note', 'Tick what to add. Titles already on your list start unticked.'));
     list.forEach(function (x) {
@@ -469,7 +721,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     go.type = 'button'; no.type = 'button';
     go.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '' }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '', img: x.img || undefined }); n++; } });
       save(); render(); box.textContent = ''; $('cands').textContent = ''; $('err').textContent = 'Added ' + n + ' titles.';
       if (boxEl) box.textContent = 'Added ' + n + ' titles.';
     });
@@ -491,7 +743,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     var d = await tmdbJson('https://api.themoviedb.org/3/movie/' + mvId + '?' + k);
     if (!d.belongs_to_collection) throw new Error('TMDB has no collection for this movie');
     var c = await tmdbJson('https://api.themoviedb.org/3/collection/' + d.belongs_to_collection.id + '?' + k);
-    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '' }; });
+    return (c.parts || []).map(function (x) { return { title: x.title, date: x.release_date || '', img: tmdbImg(x) }; });
   }
   async function tmdbCands(t, key) {
     var j = await tmdbJson('https://api.themoviedb.org/3/search/multi?query=' + encodeURIComponent(t) + '&api_key=' + encodeURIComponent(key));
@@ -499,6 +751,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       var tv = r.media_type === 'tv', name = tv ? r.name : r.title, date = (tv ? r.first_air_date : r.release_date) || '';
       return { label: (tv ? 'Series: ' : 'Movie: ') + name + (date ? ' (' + date.slice(0, 4) + ')' : ''), title: name, date: date,
         score: r.vote_average ? { src: 'TMDB', v: r.vote_average.toFixed(1) + '/10' } : undefined,
+        img: tmdbImg(r),
         fran: tv ? null : function () { return tmdbCollection(r.id, key); } };
     });
   }
@@ -521,7 +774,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       var key = x.media_type + x.id; if (seenA[key]) return; seenA[key] = 1;
       var tv = x.media_type === 'tv';
       A.push({ title: tv ? x.name : x.title, date: (tv ? x.first_air_date : x.release_date) || '', note: ch ? 'as ' + ch.slice(0, 40) : '',
-        score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined });
+        score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) });
     });
     var byId = {}, D = [];
     (c.crew || []).forEach(function (x) {
@@ -533,7 +786,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       var key = x.media_type + x.id, e = byId[key];
       if (!e) {
         e = byId[key] = { title: tv ? x.name : x.title, date: (tv ? x.first_air_date : x.release_date) || '', jobs: [],
-          score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined };
+          score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) };
         D.push(e);
       }
       if (e.jobs.indexOf(job) < 0) e.jobs.push(job);
@@ -608,9 +861,9 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   function aniItem(m, note) {
     var sd = m.startDate || {};
     return { title: (m.title.english || m.title.romaji) + ' (anime)', date: sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '', note: note || '',
-      score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined };
+      score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : undefined, img: aniImg(m) };
   }
-  var ANI_MEDIA = 'id type format title{romaji english} startDate{year month day} averageScore';
+  var ANI_MEDIA = 'id type format title{romaji english} startDate{year month day} averageScore bannerImage coverImage{large}';
   async function aniChain(id) {
     var seen = {}, queue = [id], nodes = [], n = 0, st = $('fetch-status');
     while (queue.length && n < 25) {
@@ -621,7 +874,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
       m.relations.edges.forEach(function (e) { if ((e.relationType === 'PREQUEL' || e.relationType === 'SEQUEL') && e.node.type === 'ANIME') queue.push(e.node.id); });
       await wait(700);
     }
-    return { ids: nodes.map(function (m) { return m.id; }), items: nodes.filter(aniOk).map(function (m) { var it = aniItem(m, ''); return { title: it.title, release_date: it.date, score: it.score }; }) };
+    return { ids: nodes.map(function (m) { return m.id; }), items: nodes.filter(aniOk).map(function (m) { var it = aniItem(m, ''); return { title: it.title, release_date: it.date, score: it.score, img: it.img }; }) };
   }
   async function aniCollection(it) {
     if (collCache['i' + it.id] !== undefined) return collCache['i' + it.id];
@@ -701,9 +954,9 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
         var m = await tmdbJson('https://api.themoviedb.org/3/discover/movie?with_companies=' + st.c.id + '&sort_by=vote_count.desc&page=' + st.page + k);
         var t = await tmdbJson('https://api.themoviedb.org/3/discover/tv?with_companies=' + st.c.id + '&sort_by=vote_count.desc&page=' + st.page + k);
         (m.results || []).forEach(function (x) { var id = 'm' + x.id; if (st.seen[id]) return; st.seen[id] = 1;
-          st.list.push({ title: x.title, date: x.release_date || '', note: '', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined }); });
+          st.list.push({ title: x.title, date: x.release_date || '', note: '', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) }); });
         (t.results || []).forEach(function (x) { var id = 't' + x.id; if (st.seen[id]) return; st.seen[id] = 1;
-          st.list.push({ title: x.name, date: x.first_air_date || '', note: 'series', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined }); });
+          st.list.push({ title: x.name, date: x.first_air_date || '', note: 'series', score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : undefined, img: tmdbImg(x) }); });
         st.more = st.page < Math.max(m.total_pages || 0, t.total_pages || 0);
       }
     } catch (e) { box.textContent = 'Studio lookup failed: ' + (e.message || 'error'); return; }
@@ -789,7 +1042,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
     [add, skip, stop].forEach(function (b) { b.type = 'button'; });
     add.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score, img: x.img || tmdbImg(x) || undefined }); n++; } });
       save(); render(); $('fetch-status').textContent = 'Added ' + n + ' titles.'; findMissing(false);
     });
     skip.addEventListener('click', function () { dismiss(coll.id); findMissing(false); });
@@ -845,7 +1098,7 @@ section > input[type="text"] { box-shadow: var(--shadow); background: var(--surf
   $('f-title').addEventListener('input', function () {
     clearTimeout(fillT);
     var v = this.value.trim();
-    if (v.length < 3) { fillTok++; $('cands').textContent = ''; $('err').textContent = ''; return; }
+    if (v.length < 3) { fillTok++; pendingImg = ''; $('cands').textContent = ''; $('err').textContent = ''; return; }
     fillT = setTimeout(function () { $('f-fill').click(); }, 500);
   });
 
