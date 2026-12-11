@@ -13,6 +13,7 @@ No build step, no backend, no dependencies. Open `index.html` and it works. The 
 - **API keys button.** A button in the header opens the keys page. A green dot means a key is saved. An amber dot means none yet.
 - **Collapsible Add a title box.** Fold it away when you only want to browse. The page remembers whether it was open.
 - **Oscars page.** An **Oscars** button in the header opens `awards.html`. Pick a category (Best Picture, Director, the acting awards, screenplay, animated, international, cinematography and more). Filter by winners or nominees and by ceremony year. Tick films and add them to your watchlist, each with a note such as "Oscar winner: Best Picture 2024". Data comes from Wikidata. It needs no key.
+- **Genres and streaming platforms.** New titles get genres and "Stream:" platforms filled in automatically. Press **Update genres & platforms** to refresh the whole list, for example when a film moves to a new service. Pick your country next to the button, since availability differs by region. Filter the list by genre or platform. The **Platform** box you type in yourself is never changed.
 - **Auto-sorted list.** Titles sort by release date. Titles with no date sit at the bottom.
 - **To watch and Watched tabs.** Ticking a title, or giving it a star rating, moves it to Watched. A title is only ever in one tab.
 - **5-star ratings.** Click a star to rate, click the same star again to clear.
@@ -98,6 +99,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 ## Known limits
 
+- Genres and platforms: movies and series need a TMDB key for both. With only an OMDb key you get genres but no platforms. Anime uses AniList and needs no key, but its streaming links are not tied to a country. Streaming data comes from JustWatch through TMDB, so it can lag behind real changes. Titles that cannot be matched are marked as looked up and show nothing. **Update genres & platforms** tries them again.
 - Oscar data is volunteer-maintained on Wikidata. Older ceremonies are the most complete. The newest ceremony can be missing or partial, and a film with no English name there is skipped. Results are cached in your browser for 24 hours. **Reload from Wikidata** refreshes them.
 - TMDB lists collections in release order, so a prequel released later (for example Star Wars Episodes I to III) will sort by its release date, not its story order.
 - TMDB has no collections for TV series, so "Add whole franchise" works for films and anime only.
