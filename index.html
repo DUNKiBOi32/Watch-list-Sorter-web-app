@@ -56,11 +56,12 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   background: color-mix(in srgb, var(--plat-c, var(--accent)) 14%, var(--surface-2));
 }
 .item-actions { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-.edit, .del { padding: 6px 12px; font-size: .8125rem; background: none; border-color: transparent; }
-.edit { color: var(--link); }
-.edit:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; border-color: color-mix(in srgb, var(--accent) 35%, transparent) !important; }
-.del { color: var(--danger); }
-.del:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent) !important; border-color: color-mix(in srgb, var(--danger) 35%, transparent) !important; }
+.edit, .del { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 88px; padding: 6px 14px; border-radius: 999px; font-size: .8125rem; font-weight: 500; line-height: 1.4; }
+.edit svg, .del svg { width: 14px; height: 14px; flex: none; }
+.edit { color: var(--link); background: color-mix(in srgb, var(--accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.edit:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 18%, transparent) !important; border-color: var(--accent) !important; }
+.del { color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, transparent); border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+.del:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 18%, transparent) !important; border-color: var(--danger) !important; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; align-items: center; }
 .controls input[type="text"] { flex: 1 1 200px; box-shadow: var(--shadow); background: var(--surface); }
 .controls select { box-shadow: var(--shadow); }
@@ -419,6 +420,9 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     save(); render();
   });
 
+  var SVG_ATTR = ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  var ICON_EDIT = '<svg' + SVG_ATTR + '><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  var ICON_DEL = '<svg' + SVG_ATTR + '><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>';
   var editingItem = null;
   function openEdit(item) {
     editingItem = item;
@@ -513,9 +517,9 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       });
       mid.appendChild(links);
       var actions = el('div', 'item-actions');
-      var ed = el('button', 'edit', 'Edit'); ed.type = 'button'; ed.setAttribute('aria-label', 'Edit ' + i.title);
+      var ed = el('button', 'edit'); ed.innerHTML = ICON_EDIT + '<span>Edit</span>'; ed.type = 'button'; ed.setAttribute('aria-label', 'Edit ' + i.title);
       ed.addEventListener('click', function () { openEdit(i); });
-      var del = el('button', 'del', 'Delete'); del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + i.title);
+      var del = el('button', 'del'); del.innerHTML = ICON_DEL + '<span>Delete</span>'; del.type = 'button'; del.setAttribute('aria-label', 'Delete ' + i.title);
       del.addEventListener('click', function () { items = items.filter(function (x) { return x !== i; }); save(); render(); showUndo(i); });
       actions.appendChild(ed); actions.appendChild(del);
       li.appendChild(cb); li.appendChild(mid); li.appendChild(actions);
