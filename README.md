@@ -13,6 +13,7 @@ No build step, no backend, no dependencies. Open `index.html` and it works. The 
 - **API keys button.** A button in the header opens the keys page. A green dot means a key is saved. An amber dot means none yet.
 - **Collapsible Add a title box.** Fold it away when you only want to browse. The page remembers whether it was open.
 - **Oscars page.** An **Oscars** button in the header opens `awards.html`. Pick a category (Best Picture, Director, the acting awards, screenplay, animated, international, cinematography and more). Filter by winners or nominees and by ceremony year. Tick films and add them to your watchlist, each with a note such as "Oscar winner: Best Picture 2024". Data comes from Wikidata. It needs no key.
+- **Series without a key.** With no TMDB key, series are searched and filled in from TVmaze: suggestions in the Add box, genres, cover, description and the original streaming platform. Films still need a TMDB or OMDb key. Titles TVmaze cannot match are tried again once you add a key.
 - **Genres and streaming platforms.** New titles get genres and "Stream:" platforms filled in automatically. Press **Update genres & platforms** to refresh the whole list, for example when a film moves to a new service. Pick your country next to the button, since availability differs by region. Filter the list by genre or platform. The **Platform** box you type in yourself is never changed.
 - **For you page.** A **For you** button in the header opens `recommend.html`. It reads the genres of everything you have marked as watched, counts higher-rated titles more, and suggests movies, series and anime in the same genres. You can switch genres on and off, pick movies, series or anime, and add suggestions to your list. Each suggestion says which of your watched titles it is like. Movies and series need a TMDB key. Anime needs none.
 - **Search scope.** **Update genres & platforms** and **Find missing films** only check what needs it by default: titles added in the last 14 days and titles never checked. Genre and platform updates also retry titles that found nothing a week ago. Choose **Whole list** in the scope menu beside them to check everything again.
@@ -39,13 +40,14 @@ Everything runs in your browser. Your list, ratings and API keys are saved in yo
 
 ### API keys
 
-The page works without keys for manual use and for anime. Movie and series lookups need free keys:
+The page works without keys for manual use, for anime and for most series. Movie lookups, franchises, people, studios, recommendations and region-specific streaming need free keys:
 
 | Service | What it is used for | Key |
 | --- | --- | --- |
 | [OMDb](https://www.omdbapi.com/apikey.aspx) | IMDb ratings and title search | Free, 1,000 requests a day |
 | [TMDB](https://www.themoviedb.org/settings/api) | Franchises, people, studios and the OMDb fallback | Free, request an API key (v3) in your account settings |
 | [AniList](https://anilist.co/graphiql) | Anime search, franchises, people and studios | No key needed |
+| [TVmaze](https://www.tvmaze.com/api) | Series search, genres, covers, descriptions and the original streaming platform. Used when there is no TMDB key. | No key needed |
 
 API keys are managed on their own page, `keys.html`. On a first visit with no keys saved, `index.html` shows a popup that links there. "Not now" hides the popup for the rest of that tab session.
 
@@ -103,6 +105,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 ## Known limits
 
+- TVmaze only knows series, and it lists a show's original network or streaming service, not what is available in your country. Matching is by exact title, and the premiere year has to be within a year of your date, so films are not mistaken for series with the same name. TVmaze allows about two requests a second, so keyless updates run more slowly.
 - Cover images load straight from TMDB, AniList and OMDb's image hosts, so those services see a request for each poster when the list is shown. If a link stops working, the placeholder appears. Use **Whole list** in the scope menu to refresh every cover.
 - Recommendations only use watched titles that have genres. Press **Update genres & platforms** on the main page first. Suggestions are the popular, well-rated titles in your top genres, so they lean mainstream.
 - Genres and platforms: movies and series need a TMDB key for both. With only an OMDb key you get genres but no platforms. Anime uses AniList and needs no key, but its streaming links are not tied to a country. Streaming data comes from JustWatch through TMDB, so it can lag behind real changes. Titles that cannot be matched are marked as looked up and show nothing. **Update genres & platforms** tries them again.
@@ -116,7 +119,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-Ratings and metadata also come from [OMDb](https://www.omdbapi.com/) and [AniList](https://anilist.co/). Oscar winners and nominees come from [Wikidata](https://www.wikidata.org/) (CC0).
+Ratings and metadata also come from [OMDb](https://www.omdbapi.com/), [AniList](https://anilist.co/) and [TVmaze](https://www.tvmaze.com/) (CC BY-SA 4.0). Oscar winners and nominees come from [Wikidata](https://www.wikidata.org/) (CC0).
 
 ## License
 

@@ -155,7 +155,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
 
   <dialog id="keys-popup" aria-labelledby="keys-popup-title">
     <h2 id="keys-popup-title">One quick thing first</h2>
-    <p>To find movies and series, this page needs a free key. It takes about 2 minutes and we show you every click.</p>
+    <p>To find movies, this page needs a free key. It takes about 2 minutes and we show you every click. Series and anime work without one.</p>
     <p class="note">Anime works without a key.</p>
     <div class="dlg-actions">
       <a class="btn" href="keys.html">Show me how</a>
@@ -241,7 +241,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
         <button type="button" id="backup">Copy backup</button>
       </div>
     </div>
-    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Use the API keys button at the top. AniList needs no key.</p>
+    <p class="note">API keys stay in your browser and are never sent anywhere except the matching service. Need a key? Use the API keys button at the top. AniList and TVmaze need no key.</p>
     <p class="note" id="fetch-status"></p>
     <p class="note" id="meta-status" aria-live="polite" hidden></p>
     <div class="fran" id="miss"></div>
@@ -255,7 +255,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
       <div class="bar"><button type="button" id="restore-go">Restore</button><span class="note" id="restore-msg"></span></div>
     </details>
     <p class="note" id="foot"></p>
-    <p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings and metadata also come from OMDb and AniList. Streaming availability data comes from JustWatch via TMDB.</p>
+    <p class="note">This product uses the TMDB API but is not endorsed or certified by TMDB. Ratings and metadata also come from OMDb and AniList. Streaming availability data comes from JustWatch via TMDB. Series data can also come from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener noreferrer">TVmaze</a> (CC BY-SA 4.0).</p>
   </section>
 </main>
 
@@ -511,7 +511,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
     var changedTitle = editingItem.title !== t || editingItem.date !== d;
     if (pu !== (editingItem.poster || '')) { if (pu) { editingItem.poster = pu; editingItem.posterManual = true; } else { delete editingItem.poster; delete editingItem.posterManual; editingItem.metaAt = ''; } }
     else if (changedTitle && !editingItem.posterManual) delete editingItem.poster;
-    if (changedTitle) { editingItem.metaAt = ''; delete editingItem.ref; delete editingItem.scanAt; }
+    if (changedTitle) { editingItem.metaAt = ''; delete editingItem.ref; delete editingItem.scanAt; delete editingItem.metaKeyless; }
     editingItem.title = t; editingItem.date = d; editingItem.plat = p; editingItem.note = n;
     save(); render(); autoMeta();
     $('edit-dlg').close();
@@ -751,7 +751,10 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
       catch (e) { var msg = e.message || 'failed'; if (/limit/i.test(msg)) markOmdbBlocked(); notes.push('OMDb: ' + msg); omdbOk = false; }
     }
     if (!omdbOk && tkey) { try { out = out.concat(await tmdbCands(clean(t), tkey)); notes.push('using TMDB'); } catch (e) { notes.push('TMDB: ' + (e.message || 'failed')); } }
-    else if (!omdbOk) notes.push('movies and series need a free key');
+    else if (!omdbOk) {
+      notes.push('movies need a free key');
+      try { out = out.concat(await tvmazeCands(clean(t))); } catch (e) { notes.push('TVmaze: ' + (e.message || 'failed')); }
+    }
     if (tok !== fillTok) return;
     var needKey = !omdbOk && !tkey;
     if (!out.length) { err.textContent = 'No matches' + (notes.length ? ' (' + notes.join('; ') + ')' : '') + '.'; if (needKey) err.appendChild(setupLink()); return; }
@@ -1169,7 +1172,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
     var have = ['TMDB', 'OMDb'].filter(function (n) { return K(n.toLowerCase() + '-key'); });
     var b = $('keysbtn'); if (!b) return;
     b.setAttribute('data-state', have.length ? 'ok' : 'none');
-    var tip = have.length ? 'API keys saved: ' + have.join(' and ') + '. Open to manage.' : 'No API keys yet. Movies and series need one. Open to set up.';
+    var tip = have.length ? 'API keys saved: ' + have.join(' and ') + '. Open to manage.' : 'No API keys yet. Movies need one. Series and anime work without. Open to set up.';
     b.title = tip; b.setAttribute('aria-label', 'API keys. ' + tip);
   }
   refreshKeyLine();
@@ -1294,21 +1297,64 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
     var t = String(h || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]*>/g, ''), ta = document.createElement('textarea');
     ta.innerHTML = t; return ta.value.replace(/\n{3,}/g, '\n\n').trim();
   }
+  // ---------- TVmaze (series, no key needed) ----------
+  async function tvm(path) {
+    var r;
+    for (var tries = 0; tries < 2; tries++) {
+      try { r = await fetch('https://api.tvmaze.com' + path); } catch (e) { throw new Error('Could not reach TVmaze. Check your connection.'); }
+      if (r.status === 429) { await wait(2200); continue; }   // TVmaze allows about 2 calls a second
+      break;
+    }
+    if (r.status === 404) return null;
+    if (r.status === 429) throw new Error('TVmaze is busy. Wait a minute and try again.');
+    if (!r.ok) throw new Error('TVmaze error ' + r.status + '.');
+    return r.json();
+  }
+  function https(u) { return String(u || '').replace(/^http:/, 'https:'); }
+  function tvmShowMeta(sh) {
+    var names = []; if (sh.webChannel && sh.webChannel.name) names.push(streamName(sh.webChannel.name));
+    if (sh.network && sh.network.name && PLAT_COLORS[sh.network.name.toLowerCase()]) names.push(streamName(sh.network.name));   // only networks that are streaming services
+    return { genres: (sh.genres || []).map(function (g) { return g.replace(/-/g, ' '); }), streams: uniq(names), ref: { s: 'tvmaze', id: sh.id }, region: 'any',
+      poster: https(sh.image && sh.image.medium), img: https(sh.image && sh.image.original), overview: plainText(sh.summary) };
+  }
+  async function tvmazeMeta(item) {
+    var sh = null;
+    if (item.ref && item.ref.s === 'tvmaze') sh = await tvm('/shows/' + item.ref.id);
+    else {
+      var t = clean(item.title), y = item.date ? +item.date.slice(0, 4) : 0, res = await tvm('/search/shows?q=' + encodeURIComponent(t));
+      // exact title only, and the premiere year has to be close, so a film is not mistaken for a series with the same name
+      sh = (res || []).map(function (x) { return x.show; }).filter(function (c) {
+        return norm(c.name) === norm(t) && (!y || !c.premiered || Math.abs(+c.premiered.slice(0, 4) - y) <= 1);
+      })[0] || null;
+    }
+    return sh ? tvmShowMeta(sh) : null;
+  }
+  async function tvmazeCands(t) {
+    var res = await tvm('/search/shows?q=' + encodeURIComponent(t));
+    return (res || []).slice(0, 4).map(function (x) {
+      var sh = x.show, m = tvmShowMeta(sh);
+      return { label: 'Series: ' + sh.name + (sh.premiered ? ' (' + sh.premiered.slice(0, 4) + ')' : ''), title: sh.name, date: sh.premiered || '',
+        score: sh.rating && sh.rating.average ? { src: 'TVmaze', v: sh.rating.average.toFixed(1) + '/10' } : undefined, img: m.img, poster: m.poster };
+    });
+  }
+  function haveKeys() { return !!(K('tmdb-key') || (K('omdb-key') && !omdbBlocked())); }
   function isAnime(i) { return /\(anime\)/i.test(i.title); }
-  function canLookup(i) { return isAnime(i) || !!(K('tmdb-key') || (K('omdb-key') && !omdbBlocked())); }
+  function canLookup() { return true; }   // anime uses AniList and series use TVmaze, so every title can be tried without a key
   async function lookupMeta(item, region) {
     if (isAnime(item)) return aniMeta(item);
     if (K('tmdb-key')) return tmdbMeta(item, K('tmdb-key'), region);
+    var tv = await tvmazeMeta(item);                       // no TMDB key: series come from TVmaze
+    if (tv) return tv;
     if (K('omdb-key') && !omdbBlocked()) return omdbMeta(item, K('omdb-key'));
-    return undefined;   // no key: cannot look this one up
+    return null;                                           // films need a key
   }
 
   // Scope: by default only titles that are new or never checked get looked up. "Whole list" checks everything.
   function dayAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
   function isRecent(i) { return !!i.addedAt && i.addedAt >= dayAgo(14); }          // added in the last 14 days
-  function needsDetail(i) { return !i.poster || (!(i.genres && i.genres.length) && !(i.streams && i.streams.length)); }
+  function needsDetail(i) { if (i.metaKeyless && !haveKeys()) return false; return !i.poster || (!(i.genres && i.genres.length) && !(i.streams && i.streams.length)); }
   function inMetaScope(i) {
-    if (!i.metaAt || isRecent(i)) return true;                                       // never looked up, or recently added
+    if (!i.metaAt || isRecent(i) || (i.metaKeyless && haveKeys())) return true;   // a key was added since this title was not found                                       // never looked up, or recently added
     return needsDetail(i) && i.metaAt < dayAgo(7);                                   // found nothing last time (or no cover): try again after a week
   }
   function wholeList() { return $('scope').value === 'all'; }
@@ -1320,7 +1366,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
   }
   function refreshMetaHint() {
     if (metaBusy || Date.now() < metaHold) return;
-    var n = items.filter(function (i) { return (!i.metaAt || (needsDetail(i) && i.metaAt < dayAgo(7))) && canLookup(i); }).length;
+    var n = items.filter(function (i) { return (!i.metaAt || (i.metaKeyless && haveKeys()) || (needsDetail(i) && i.metaAt < dayAgo(7))) && canLookup(i); }).length;
     if (n) metaNote(n + ' title' + (n === 1 ? ' has' : 's have') + ' no cover, genres or platforms yet.', 'Update now'); else metaNote('');
   }
   // mode: 'auto' = only titles never looked up (runs after adds), 'scope' = new and missing, 'all' = whole list
@@ -1334,16 +1380,17 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
       return;
     }
     metaBusy = true; metaStop = false; $('meta-update').disabled = true; $('meta-stop').hidden = false;
-    var done = 0, nomatch = 0, skipped = 0, fail = '';
+    var done = 0, nomatch = 0, skipped = 0, fail = '', keyless = 0, keyed = haveKeys();
     for (var k = 0; k < list.length && !metaStop; k++) {
       var i = list[k], anime = isAnime(i);
       metaNote((all ? 'Updating' : 'Looking up') + (all ? ' genres and platforms ' : ' new and missing genres and platforms ') + (k + 1) + ' of ' + list.length + ': ' + i.title);
       try {
         var m = await lookupMeta(i, region);
         if (m === undefined) skipped++;
-        else if (m === null) { i.metaAt = today; nomatch++; }
+        else if (m === null) { i.metaAt = today; nomatch++; if (!keyed && !anime) { i.metaKeyless = true; keyless++; } else delete i.metaKeyless; }
         else {
-          i.genres = m.genres; if (m.streams) { i.streams = m.streams; i.metaRegion = m.region; }
+          delete i.metaKeyless;
+          i.genres = m.genres; if (m.streams && (m.streams.length || !i.streams)) { i.streams = m.streams; i.metaRegion = m.region; }
           if (m.ref) i.ref = m.ref;
           if (m.poster && !i.posterManual && (!i.poster || all)) i.poster = m.poster;   // keep an existing cover unless the whole list was refreshed
           if (m.img && !i.img) i.img = m.img;
@@ -1352,12 +1399,12 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
         }
         if ((done + nomatch) > 0 && (done + nomatch) % 8 === 0) { save(); render(); }
       } catch (e) { fail = String(e.message || e); if (!anime) break; }
-      await wait(anime ? 800 : 120);
+      await wait(anime ? 800 : (K('tmdb-key') ? 120 : 600));   // TVmaze allows about 2 calls a second
     }
     metaBusy = false; $('meta-update').disabled = false; $('meta-stop').hidden = true;
     var stopped = metaStop; save(); render();
     var more = mode === 'auto' && !stopped && !fail && items.some(function (i) { return !i.metaAt && canLookup(i) && list.indexOf(i) < 0; });
-    var msg = 'Updated ' + done + ' title' + (done === 1 ? '' : 's') + (nomatch ? ', ' + nomatch + ' not found' : '') +
+    var msg = 'Updated ' + done + ' title' + (done === 1 ? '' : 's') + (nomatch ? ', ' + nomatch + ' not found' + (keyless ? ' (films need a free TMDB or OMDb key)' : '') : '') +
       (skipped ? ', ' + skipped + ' skipped (add a TMDB or OMDb key for movies and series)' : '') + (stopped ? '. Stopped.' : '.') + (fail ? ' Stopped: ' + fail : '');
     if (mode !== 'auto' || done || nomatch || skipped || fail) metaNote(msg, '', true); else refreshMetaHint();
     if (more) setTimeout(function () { runMeta('auto'); }, 200);
@@ -1371,7 +1418,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
   function extDefs(i) {
     var q = encodeURIComponent(i.title.replace(/\s*\((anime|Japan[^)]*|HBO series[^)]*|live action|Greta[^)]*|MonsterVerse|2022|or the[^)]*)\)/ig, '').replace(/,\s*season\s*\d+/i, '').trim());
     if (isAnime(i)) return [['AniList', i.ref && i.ref.s === 'ani' ? 'https://anilist.co/anime/' + i.ref.id : 'https://anilist.co/search/anime?search=' + q], ['MyAnimeList', 'https://myanimelist.net/search/all?q=' + q]];
-    return [['IMDb', 'https://www.imdb.com/find/?q=' + q], ['TMDB', i.ref && i.ref.s === 'tmdb' ? 'https://www.themoviedb.org/' + i.ref.t + '/' + i.ref.id : 'https://www.themoviedb.org/search?query=' + q], ['Letterboxd', 'https://letterboxd.com/search/' + q + '/']];
+    return [['IMDb', 'https://www.imdb.com/find/?q=' + q]].concat(i.ref && i.ref.s === 'tvmaze' ? [['TVmaze', 'https://www.tvmaze.com/shows/' + i.ref.id]] : []).concat([['TMDB', i.ref && i.ref.s === 'tmdb' ? 'https://www.themoviedb.org/' + i.ref.t + '/' + i.ref.id : 'https://www.themoviedb.org/search?query=' + q], ['Letterboxd', 'https://letterboxd.com/search/' + q + '/']]);
   }
   function drawDetails(i, desc, noteLink) {
     var box = $('detail-body'); box.textContent = '';
@@ -1405,7 +1452,6 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
     drawDetails(i, i.overview ? '' : 'Loading description...');
     if (!dlg.open) { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); }
     if (i.overview) return;
-    if (!canLookup(i)) { drawDetails(i, 'Add a free TMDB or OMDb key to load descriptions for movies and series.', true); return; }
     lookupMeta(i, getRegion()).then(function (m) {
       if (m) {   // keep what the lookup found, filling gaps only
         if (m.overview) i.overview = m.overview;
@@ -1417,7 +1463,7 @@ li.clickable:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--l
         if (!i.metaAt) i.metaAt = today;
         save(); render();
       }
-      if (tok === detailTok) drawDetails(i, m ? 'No description is available for this title.' : 'No description found for this title.');
+      if (tok === detailTok) { var noKey = !m && !isAnime(i) && !haveKeys(); drawDetails(i, m ? 'No description is available for this title.' : noKey ? 'No description found. Films need a free TMDB or OMDb key.' : 'No description found for this title.', noKey); }
     }, function (e) { if (tok === detailTok) drawDetails(i, 'Could not load the description.' + (e && /TMDB|AniList|OMDb|limit|key/i.test(e.message || '') ? ' ' + e.message : ' Check your connection and try again.')); });
   }
   $('detail-dlg').addEventListener('click', function (e) { if (e.target === this) this.close(); });   // click the dimmed area to close
