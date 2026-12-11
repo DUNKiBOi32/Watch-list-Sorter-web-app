@@ -205,7 +205,11 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
       <div class="tools">
         <button type="button" id="fetch-scores">Fetch scores</button>
         <select id="stream-region" aria-label="Streaming region" title="Country used to look up streaming platforms"></select>
-        <button type="button" id="meta-update" title="Look up genres and streaming platforms for every title in your list">Update genres &amp; platforms</button>
+        <select id="scope" aria-label="Search scope" title="Which titles Update genres &amp; platforms and Find missing films should check">
+          <option value="new">New &amp; missing only</option>
+          <option value="all">Whole list</option>
+        </select>
+        <button type="button" id="meta-update" title="Look up genres and streaming platforms. The scope menu decides which titles are checked.">Update genres &amp; platforms</button>
         <button type="button" id="meta-stop" hidden>Stop</button>
         <button type="button" id="find-missing">Find missing films</button>
         <button type="button" id="backup">Copy backup</button>
@@ -468,7 +472,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     if (items.some(function (x) { return x !== editingItem && norm(x.title) === norm(t); })) {
       $('e-err').textContent = 'Another item already has that title.'; return;
     }
-    if (editingItem.title !== t || editingItem.date !== d) { editingItem.metaAt = ''; delete editingItem.ref; }
+    if (editingItem.title !== t || editingItem.date !== d) { editingItem.metaAt = ''; delete editingItem.ref; delete editingItem.scanAt; }
     editingItem.title = t; editingItem.date = d; editingItem.plat = p; editingItem.note = n;
     save(); render(); autoMeta();
     $('edit-dlg').close();
@@ -573,7 +577,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var dup = items.some(function (i) { return norm(i.title) === norm(t); });
     if (dup) { $('err').textContent = 'That title is already on the list.'; return; }
     $('err').textContent = '';
-    items.push({ id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined, img: pendingImg || undefined });
+    items.push({ addedAt: today, id: ++seq, title: t, date: d, plat: p, done: false, score: pendingScore || undefined, img: pendingImg || undefined });
     pendingScore = null; pendingImg = '';
     save(); render(); autoMeta();
     $('f-title').value = ''; $('f-date').value = ''; $('f-plat').value = ''; $('dup-hint').textContent = '';
@@ -764,7 +768,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     go.type = 'button'; no.type = 'button';
     go.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '', img: x.img || undefined }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.date, plat: '', done: false, score: x.score, note: x.note || '', img: x.img || undefined }); n++; } });
       save(); render(); autoMeta(); box.textContent = ''; $('cands').textContent = ''; $('err').textContent = 'Added ' + n + ' titles.';
       if (boxEl) box.textContent = 'Added ' + n + ' titles.';
     });
@@ -1015,7 +1019,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   $('studio-q').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); searchStudio(); } });
 
   // ---------- missing franchise films ----------
-  var scanIdx = 0, scanSeen = {}, collCache = {}, scanBusy = false;
+  var scanIdx = 0, scanSeen = {}, collCache = {}, scanBusy = false, scanList = [];
   function dismissed() { try { return JSON.parse(localStorage.getItem('dismissed-colls') || '[]'); } catch (e) { return []; } }
   function dismiss(id) { var d = dismissed(); if (d.indexOf(id) < 0) d.push(id); try { localStorage.setItem('dismissed-colls', JSON.stringify(d)); } catch (e) {} if (window.Sync) Sync.touch(); }
   function toks(t) { return norm(t).split(' ').filter(Boolean); }
@@ -1047,27 +1051,35 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
   async function findMissing(restart) {
     var key = K('tmdb-key'), st = $('fetch-status'), box = $('miss');
     if (scanBusy) return;
-    if (restart) { scanIdx = 0; scanSeen = {}; }
+    if (restart) {
+      scanIdx = 0; scanSeen = {};
+      // Default: titles never checked, or added in the last 14 days. "Whole list" in the scope menu checks everything.
+      scanList = sorted().filter(function (i) { return i.date && (key || /\(anime\)/i.test(i.title)) && (wholeList() || !i.scanAt || isRecent(i)); });
+    }
     scanBusy = true; box.textContent = '';
-    var list = sorted().filter(function (i) { return i.date && (key || /\(anime\)/i.test(i.title)); });
+    var list = scanList;
+    if (!list.length) { st.textContent = 'Nothing new to check. Choose "Whole list" in the scope menu to rescan everything.'; scanBusy = false; return; }
     var dis = dismissed();
     try {
       while (scanIdx < list.length) {
         var it = list[scanIdx++];
         st.textContent = 'Checking ' + scanIdx + ' of ' + list.length + ': ' + it.title;
         var coll = /\(anime\)/i.test(it.title) ? await aniCollection(it) : await collectionFor(it, key);
+        it.scanAt = today;
         await wait(80);
         if (!coll || scanSeen[coll.id] || dis.indexOf(coll.id) >= 0) continue;
         scanSeen[coll.id] = 1;
         var missing = (coll.parts || []).filter(function (p) { return !haveFilm(p); });
         if (!missing.length) continue;
         st.textContent = '';
+        save();
         showMissing(it, coll, missing);
         scanBusy = false;
         return;
       }
-      st.textContent = 'Done. No more missing franchise titles on your list' + (key ? '.' : ' (anime only; add a TMDB key to check films).');
-    } catch (e) { st.textContent = 'Scan stopped: ' + (e.message || 'error'); }
+      save();
+      st.textContent = 'Done. Checked ' + list.length + ' title' + (list.length === 1 ? '' : 's') + (wholeList() ? '' : ' (new and not yet checked)') + '. No more missing franchise titles' + (key ? '.' : ' (anime only; add a TMDB key to check films).');
+    } catch (e) { save(); st.textContent = 'Scan stopped: ' + (e.message || 'error'); }
     scanBusy = false;
   }
   function showMissing(it, coll, missing) {
@@ -1085,7 +1097,7 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     [add, skip, stop].forEach(function (b) { b.type = 'button'; });
     add.addEventListener('click', function () {
       var n = 0;
-      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score, img: x.img || tmdbImg(x) || undefined }); n++; } });
+      checks.forEach(function (p) { if (p[0].checked) { var x = p[1]; items.push({ addedAt: today, id: ++seq, title: x.title, date: x.release_date || '', plat: '', done: false, note: '', score: x.score, img: x.img || tmdbImg(x) || undefined }); n++; } });
       save(); render(); autoMeta(); $('fetch-status').textContent = 'Added ' + n + ' titles.'; findMissing(false);
     });
     skip.addEventListener('click', function () { dismiss(coll.id); findMissing(false); });
@@ -1233,10 +1245,19 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     return undefined;   // no key: cannot look this one up
   }
 
+  // Scope: by default only titles that are new or never checked get looked up. "Whole list" checks everything.
+  function dayAgo(n) { var d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); }
+  function isRecent(i) { return !!i.addedAt && i.addedAt >= dayAgo(14); }          // added in the last 14 days
+  function inMetaScope(i) {
+    if (!i.metaAt || isRecent(i)) return true;                                       // never looked up, or recently added
+    var empty = !(i.genres && i.genres.length) && !(i.streams && i.streams.length);
+    return empty && i.metaAt < dayAgo(7);                                            // found nothing last time: try again after a week
+  }
+  function wholeList() { return $('scope').value === 'all'; }
   var metaBusy = false, metaStop = false, metaHold = 0;
   function metaNote(msg, btnText, hold) {
     var p = $('meta-status'); p.textContent = msg || ''; p.hidden = !msg;
-    if (msg && btnText) { var b = el('button', '', btnText); b.type = 'button'; b.addEventListener('click', function () { runMeta(true); }); p.appendChild(b); }
+    if (msg && btnText) { var b = el('button', '', btnText); b.type = 'button'; b.addEventListener('click', function () { runMeta('scope'); }); p.appendChild(b); }
     if (hold) { metaHold = Date.now() + 8000; setTimeout(refreshMetaHint, 8100); }
   }
   function refreshMetaHint() {
@@ -1244,19 +1265,25 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     var n = items.filter(function (i) { return !i.metaAt && canLookup(i); }).length;
     if (n) metaNote(n + ' title' + (n === 1 ? ' has' : 's have') + ' no genres or platforms yet.', 'Update now'); else metaNote('');
   }
-  async function runMeta(all) {
+  // mode: 'auto' = only titles never looked up (runs after adds), 'scope' = new and missing, 'all' = whole list
+  async function runMeta(mode) {
     if (metaBusy) return;
-    var region = getRegion(), list = items.filter(function (i) { return all || (!i.metaAt && canLookup(i)); });
-    if (!list.length) { if (all) metaNote('Your list is empty.', '', true); return; }
+    var all = mode === 'all', region = getRegion();
+    var list = items.filter(function (i) { return all || (mode === 'scope' ? inMetaScope(i) : (!i.metaAt && canLookup(i))); });
+    if (!list.length) {
+      if (all) metaNote('Your list is empty.', '', true);
+      else if (mode === 'scope') metaNote(items.length ? 'Nothing new or missing to update. Choose "Whole list" in the scope menu to refresh everything.' : 'Your list is empty.', '', true);
+      return;
+    }
     metaBusy = true; metaStop = false; $('meta-update').disabled = true; $('meta-stop').hidden = false;
     var done = 0, nomatch = 0, skipped = 0, fail = '';
     for (var k = 0; k < list.length && !metaStop; k++) {
       var i = list[k], anime = isAnime(i);
-      metaNote((all ? 'Updating' : 'Looking up') + ' genres and platforms ' + (k + 1) + ' of ' + list.length + ': ' + i.title);
+      metaNote((all ? 'Updating' : 'Looking up') + (all ? ' genres and platforms ' : ' new and missing genres and platforms ') + (k + 1) + ' of ' + list.length + ': ' + i.title);
       try {
         var m = await lookupMeta(i, region);
         if (m === undefined) skipped++;
-        else if (m === null) { if (!i.metaAt) i.metaAt = today; nomatch++; }
+        else if (m === null) { i.metaAt = today; nomatch++; }
         else {
           i.genres = m.genres; if (m.streams) { i.streams = m.streams; i.metaRegion = m.region; }
           if (m.ref) i.ref = m.ref; i.metaAt = today; done++;
@@ -1267,14 +1294,14 @@ li input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--accen
     }
     metaBusy = false; $('meta-update').disabled = false; $('meta-stop').hidden = true;
     var stopped = metaStop; save(); render();
-    var more = !all && !stopped && !fail && items.some(function (i) { return !i.metaAt && canLookup(i) && list.indexOf(i) < 0; });
+    var more = mode === 'auto' && !stopped && !fail && items.some(function (i) { return !i.metaAt && canLookup(i) && list.indexOf(i) < 0; });
     var msg = 'Updated ' + done + ' title' + (done === 1 ? '' : 's') + (nomatch ? ', ' + nomatch + ' not found' : '') +
       (skipped ? ', ' + skipped + ' skipped (add a TMDB or OMDb key for movies and series)' : '') + (stopped ? '. Stopped.' : '.') + (fail ? ' Stopped: ' + fail : '');
-    if (all || done || nomatch || skipped || fail) metaNote(msg, '', true); else refreshMetaHint();
-    if (more) setTimeout(function () { runMeta(false); }, 200);
+    if (mode !== 'auto' || done || nomatch || skipped || fail) metaNote(msg, '', true); else refreshMetaHint();
+    if (more) setTimeout(function () { runMeta('auto'); }, 200);
   }
-  function autoMeta() { setTimeout(function () { runMeta(false); }, 60); }
-  $('meta-update').addEventListener('click', function () { runMeta(true); });
+  function autoMeta() { setTimeout(function () { runMeta('auto'); }, 60); }
+  $('meta-update').addEventListener('click', function () { runMeta(wholeList() ? 'all' : 'scope'); });
   $('meta-stop').addEventListener('click', function () { metaStop = true; });
 
   load(); render();
