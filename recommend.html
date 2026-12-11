@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>For you - Watchlist Sorter</title>
+<meta name="theme-color" content="#f5f6fb">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<script src="theme.js"></script>
+<script src="sync-config.js"></script>
+<script src="sync.js"></script>
+<link rel="stylesheet" href="theme.css">
+<style>
+main { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.bar-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.back { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; font-size: .9375rem; font-weight: 500; text-decoration: none; }
+.back:hover { text-decoration: underline; }
+.back svg { width: 16px; height: 16px; }
+h1 { font-size: 1.75rem; margin: 0; line-height: 1.15; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+.lead { color: var(--muted); margin: 6px 0 0; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 5px 12px; font-size: .875rem; font-weight: 500; color: var(--muted); background: var(--surface-2); }
+.chip small { font-size: .75rem; opacity: .85; }
+.chip[aria-pressed="true"] { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.seg { display: flex; gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; }
+.seg button { flex: 1; border: 0; background: none; color: var(--muted); font-weight: 600; }
+.seg button:hover:not(:disabled) { background: none; color: var(--fg); }
+.seg button[aria-pressed="true"] { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
+.status { margin: 0; color: var(--muted); font-size: .9375rem; min-height: 1.4em; }
+.status.bad { color: var(--danger); }
+.status a { color: var(--link); }
+ul.res { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+ul.res li { display: grid; grid-template-columns: auto 64px 1fr; gap: 12px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; box-shadow: var(--shadow); }
+ul.res li.have { opacity: .65; }
+ul.res input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--accent); cursor: pointer; }
+ul.res input:disabled { cursor: default; }
+.poster { width: 64px; aspect-ratio: 2 / 3; border-radius: 8px; object-fit: cover; background: var(--surface-2); border: 1px solid var(--line); display: block; }
+.t { font-weight: 600; overflow-wrap: anywhere; }
+.m { color: var(--muted); font-size: .875rem; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; margin-top: 2px; }
+.badge { font-size: .75rem; font-weight: 600; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.badge.kind { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.badge.score { color: var(--fg); }
+.badge.have { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); }
+.g { font-size: .75rem; padding: 1px 9px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); }
+.g.hit { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.why { font-size: .8125rem; color: var(--muted); margin: 6px 0 0; }
+.why strong { color: var(--fg); font-weight: 600; }
+.ov { font-size: .875rem; margin: 6px 0 0; color: var(--fg); opacity: .85; }
+.ext { display: flex; gap: 6px; margin-top: 8px; }
+.ext a { font-size: .75rem; padding: 2px 10px; border: 1px solid var(--line); border-radius: 99px; color: var(--link); text-decoration: none; }
+.ext a:hover { border-color: var(--accent); }
+.more { display: flex; justify-content: center; }
+.dock { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-hover); }
+.dock .grp { display: flex; gap: 8px; flex-wrap: wrap; }
+.credit { color: var(--muted); font-size: .8125rem; }
+@media (max-width: 560px) {
+  h1 { font-size: 1.45rem; } .bar-top { flex-wrap: wrap; }
+  ul.res li { grid-template-columns: auto 1fr; } .poster { display: none; }
+  .dock { padding: 8px; gap: 6px; } .dock .grp { width: 100%; flex-wrap: nowrap; } .dock .grp button { flex: 1; padding: 8px 6px; font-size: .8125rem; }
+}
+</style>
+
+<main>
+  <div class="bar-top">
+    <a class="back" href="index.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>Back to my watchlist</a>
+    <div class="top-right"><div id="acct" class="acct"></div><div class="theme-switch"></div></div>
+  </div>
+
+  <header>
+    <h1>For you</h1>
+    <p class="lead">Suggestions based on the genres of the films, series and anime you have watched. Titles already on your list are left out.</p>
+  </header>
+
+  <section class="card" aria-labelledby="taste-h">
+    <h2 id="taste-h">Your taste</h2>
+    <p class="status" id="taste-note"></p>
+    <div class="chips" id="chips" role="group" aria-label="Genres to base suggestions on"></div>
+    <div class="seg" role="group" aria-label="What to recommend">
+      <button type="button" data-type="all" aria-pressed="true">All</button>
+      <button type="button" data-type="movie" aria-pressed="false">Movies</button>
+      <button type="button" data-type="tv" aria-pressed="false">Series</button>
+      <button type="button" data-type="anime" aria-pressed="false">Anime</button>
+    </div>
+  </section>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <ul class="res" id="out"></ul>
+  <div class="more"><button type="button" id="more" hidden>Show more</button></div>
+
+  <div class="dock" id="dock" hidden>
+    <span id="picked" aria-live="polite"></span>
+    <span class="grp">
+      <button type="button" id="none">Clear</button>
+      <button type="button" class="primary" id="add">Add to my watchlist</button>
+    </span>
+  </div>
+
+  <p class="credit">Movie and series suggestions come from <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a> and anime suggestions from <a href="https://anilist.co/" target="_blank" rel="noopener noreferrer">AniList</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var LIST_KEY = 'watchlist-sorter-v2';
+  var today = new Date().toISOString().slice(0, 10);
+  var PER_KIND = 8;           // new suggestions per kind each time
+  var state = { profile: [], selected: {}, type: 'all', recs: [], page: 1, tok: 0, picked: {}, watchedN: 0, noGenreN: 0 };
+
+  // ---------- helpers ----------
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function norm(t) { return String(t || '').toLowerCase().replace(/\(anime\)/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, ' ').replace(/^the /, '').trim(); }
+  function rd(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function wr(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function K(id) { return (rd(id) || '').trim(); }
+  function readList() { try { var d = JSON.parse(rd(LIST_KEY)); if (d && Array.isArray(d.items)) return { items: d.items, seq: d.seq || d.items.length }; } catch (e) {} return { items: [], seq: 0 }; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function setStatus(msg, bad) { var s = $('status'); s.className = 'status' + (bad ? ' bad' : ''); s.textContent = msg; return s; }
+  function fmtYear(d) { return d ? d.slice(0, 4) : ''; }
+
+  // ---------- genre knowledge ----------
+  // Names differ between sources (TMDB movies, TMDB series, AniList). These tables line them up.
+  var EXPAND = { 'action & adventure': ['action', 'adventure'], 'sci-fi & fantasy': ['science fiction', 'fantasy'], 'war & politics': ['war'], 'sci-fi': ['science fiction'], 'kids': ['family'] };
+  var TO_MOVIE = { 'action & adventure': ['action', 'adventure'], 'sci-fi & fantasy': ['science fiction', 'fantasy'], 'war & politics': ['war'], 'sci-fi': ['science fiction'], 'kids': ['family'], 'psychological': ['thriller', 'mystery'], 'supernatural': ['fantasy', 'horror'], 'mecha': ['science fiction'], 'slice of life': ['drama'], 'mahou shoujo': ['fantasy'] };
+  var TO_TV = { 'action': ['action & adventure'], 'adventure': ['action & adventure'], 'science fiction': ['sci-fi & fantasy'], 'fantasy': ['sci-fi & fantasy'], 'war': ['war & politics'], 'sci-fi': ['sci-fi & fantasy'], 'thriller': ['mystery'], 'psychological': ['mystery', 'drama'], 'supernatural': ['sci-fi & fantasy'], 'mecha': ['sci-fi & fantasy'], 'slice of life': ['drama'], 'mahou shoujo': ['sci-fi & fantasy'] };
+  var TO_ANIME = { 'action': ['Action'], 'adventure': ['Adventure'], 'action & adventure': ['Action', 'Adventure'], 'comedy': ['Comedy'], 'drama': ['Drama'], 'fantasy': ['Fantasy'], 'horror': ['Horror'], 'mystery': ['Mystery'], 'romance': ['Romance'], 'science fiction': ['Sci-Fi'], 'sci-fi & fantasy': ['Sci-Fi', 'Fantasy'], 'sci-fi': ['Sci-Fi'], 'thriller': ['Thriller'], 'music': ['Music'], 'psychological': ['Psychological'], 'supernatural': ['Supernatural'], 'mecha': ['Mecha'], 'slice of life': ['Slice of Life'], 'sports': ['Sports'] };
+  function keysOf(name) { var n = String(name).toLowerCase(); return [n].concat(EXPAND[n] || []); }   // profile keys a genre name counts toward
+
+  // ---------- taste profile ----------
+  var RATE_W = { 1: 0.25, 2: 0.5, 3: 1, 4: 1.5, 5: 2 };
+  function itemW(i) { return i.rating ? RATE_W[i.rating] || 1 : 1; }
+  function buildProfile() {
+    var items = readList().items, map = {}, watched = items.filter(function (i) { return i.done; });
+    state.watchedN = watched.length; state.noGenreN = 0; state.watched = [];
+    watched.forEach(function (i) {
+      if (!i.genres || !i.genres.length) { state.noGenreN++; return; }
+      var w = itemW(i), seen = {}, ks = {};
+      i.genres.forEach(function (g) {
+        keysOf(g).forEach(function (k) { ks[k] = 1; });
+        var k = String(g).toLowerCase(); if (seen[k]) return; seen[k] = 1;
+        var p = map[k] || (map[k] = { key: k, name: g, w: 0, n: 0 }); p.w += w; p.n++;
+      });
+      state.watched.push({ title: i.title.replace(/\s*\(anime\)\s*/i, ''), w: w, keys: ks });
+    });
+    state.profile = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.w - a.w || a.name.localeCompare(b.name); });
+    // keep the user's choices; new genres start on if they are in the top six
+    var sel = {}; state.profile.forEach(function (p, idx) { sel[p.key] = state.selected.hasOwnProperty(p.key) ? state.selected[p.key] : idx < 6; });
+    state.selected = sel;
+  }
+  function selected() { return state.profile.filter(function (p) { return state.selected[p.key]; }); }
+
+  function renderTaste() {
+    var chips = $('chips'), note = $('taste-note'); chips.textContent = '';
+    if (!state.watchedN) { note.textContent = 'You have not marked anything as watched yet. Tick a title on your list, or give it stars, and it will count here.'; return; }
+    if (!state.profile.length) { note.textContent = state.watchedN + ' watched title' + (state.watchedN === 1 ? ' has' : 's have') + ' no genres yet. Open your watchlist and press "Update genres & platforms".'; return; }
+    note.textContent = 'Based on ' + (state.watchedN - state.noGenreN) + ' watched title' + (state.watchedN - state.noGenreN === 1 ? '' : 's') + (state.noGenreN ? ' (' + state.noGenreN + ' more ' + (state.noGenreN === 1 ? 'has' : 'have') + ' no genres yet)' : '') + '. Higher ratings count for more. Tap a genre to include or leave it out.';
+    state.profile.forEach(function (p) {
+      var b = el('button', 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', String(!!state.selected[p.key]));
+      b.appendChild(document.createTextNode(p.name)); b.appendChild(el('small', '', '\u00d7' + p.n));
+      b.addEventListener('click', function () { state.selected[p.key] = !state.selected[p.key]; renderTaste(); schedule(); });
+      chips.appendChild(b);
+    });
+  }
+
+  // ---------- TMDB ----------
+  var maps = null;
+  function tmdb(u) {
+    return fetch(u).then(function (r) { return r.json(); }).then(function (j) {
+      if (j.success === false) throw new Error(j.status_code === 7 ? 'TMDB did not accept your key.' : (j.status_message || 'TMDB error'));
+      return j;
+    }, function () { throw new Error('Could not reach TMDB. Check your connection.'); });
+  }
+  function loadMaps(key) {
+    if (maps) return Promise.resolve(maps);
+    var c = null; try { c = JSON.parse(rd('rec-genres-v1')); } catch (e) {}
+    if (c && c.m && Date.now() - c.t < 7 * 864e5) { maps = c.m; return Promise.resolve(maps); }
+    var k = 'api_key=' + encodeURIComponent(key);
+    return Promise.all([tmdb('https://api.themoviedb.org/3/genre/movie/list?' + k), tmdb('https://api.themoviedb.org/3/genre/tv/list?' + k)]).then(function (r) {
+      var m = { movie: { byName: {}, byId: {} }, tv: { byName: {}, byId: {} } };
+      [['movie', r[0]], ['tv', r[1]]].forEach(function (p) { (p[1].genres || []).forEach(function (g) { m[p[0]].byName[g.name.toLowerCase()] = g.id; m[p[0]].byId[g.id] = g.name; }); });
+      maps = m; wr('rec-genres-v1', JSON.stringify({ t: Date.now(), m: m })); return m;
+    });
+  }
+  function idsFor(kind, key) {
+    var m = maps[kind].byName, out = [];
+    if (m[key]) out.push(m[key]);
+    else ((kind === 'movie' ? TO_MOVIE : TO_TV)[key] || []).forEach(function (n) { if (m[n]) out.push(m[n]); });
+    return out;
+  }
+  function combos(sel, kind) {
+    var top = sel.slice(0, 4), qs = [], seen = {};
+    function add(parts) {
+      var ids = []; parts.forEach(function (p) { idsFor(kind, p.key).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+      if (!ids.length) return; ids.sort(function (a, b) { return a - b; }); var k = ids.join(','); if (seen[k]) return; seen[k] = 1; qs.push(ids.join(','));
+    }
+    for (var a = 0; a < top.length; a++) for (var b = a + 1; b < top.length && qs.length < 3; b++) add([top[a], top[b]]);
+    if (top[0]) add([top[0]]);
+    if (top[1]) add([top[1]]);
+    return qs;
+  }
+  // How well a result's genres fit the chosen taste, 0..1
+  function fit(genreKeys, sel) {
+    var total = 0, hit = 0, matched = [];
+    sel.forEach(function (p) { total += p.w; if (genreKeys.indexOf(p.key) >= 0) { hit += p.w; matched.push(p.key); } });
+    return { score: total ? hit / total : 0, matched: matched };
+  }
+  function whyFor(matched) {
+    var m = {}; matched.forEach(function (k) { m[k] = 1; });
+    return state.watched.map(function (w) { var s = 0; Object.keys(m).forEach(function (k) { if (w.keys[k]) s += w.w; }); return { t: w.title, s: s }; })
+      .filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 2).map(function (x) { return x.t; });
+  }
+  async function tmdbRecs(kind, sel, page, key) {
+    await loadMaps(key);
+    var k = 'api_key=' + encodeURIComponent(key), qs = combos(sel, kind);
+    if (!qs.length) return [];
+    var base = 'https://api.themoviedb.org/3/discover/' + kind + '?' + k + '&include_adult=false&language=en-US&sort_by=popularity.desc&vote_average.gte=6.5&vote_count.gte=' + (kind === 'tv' ? 150 : 300) + '&page=' + page + '&with_genres=';
+    var rows = await Promise.all(qs.map(function (g) { return tmdb(base + g); }));
+    var seen = {}, out = [];
+    rows.forEach(function (r) {
+      (r.results || []).forEach(function (x) {
+        if (seen[x.id]) return; seen[x.id] = 1;
+        var names = (x.genre_ids || []).map(function (id) { return maps[kind].byId[id]; }).filter(Boolean);
+        var keys = []; names.forEach(function (n) { keysOf(n).forEach(function (kk) { if (keys.indexOf(kk) < 0) keys.push(kk); }); });
+        var f = fit(keys, sel), title = kind === 'tv' ? x.name : x.title, date = (kind === 'tv' ? x.first_air_date : x.release_date) || '';
+        if (!title || !f.matched.length) return;   // must share at least one chosen genre
+        out.push({ key: kind[0] + x.id, kind: kind, title: title, date: date, genres: names, matched: f.matched, why: whyFor(f.matched),
+          rank: f.score * 0.7 + ((x.vote_average || 0) / 10) * 0.3, score: x.vote_average ? { src: 'TMDB', v: x.vote_average.toFixed(1) + '/10' } : null,
+          overview: x.overview || '', poster: x.poster_path ? 'https://image.tmdb.org/t/p/w154' + x.poster_path : '',
+          img: (x.backdrop_path || x.poster_path) ? 'https://image.tmdb.org/t/p/w780' + (x.backdrop_path || x.poster_path) : '',
+          ref: { s: 'tmdb', t: kind, id: x.id }, link: 'https://www.themoviedb.org/' + kind + '/' + x.id });
+      });
+    });
+    return out;
+  }
+
+  // ---------- AniList ----------
+  async function aniQuery(query, variables) {
+    var r;
+    try { r = await fetch('https://graphql.anilist.co', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: query, variables: variables }) }); }
+    catch (e) { throw new Error('Could not reach AniList. Check your connection.'); }
+    var j = await r.json();
+    if (j.errors) throw new Error(r.status === 429 ? 'AniList is busy. Try again in a minute.' : (j.errors[0].message || 'AniList error'));
+    return j.data;
+  }
+  async function animeRecs(sel, page) {
+    var want = [], have = {};
+    sel.forEach(function (p) { (TO_ANIME[p.key] || []).forEach(function (g) { if (!have[g]) { have[g] = 1; want.push({ g: g, w: p.w }); } }); });
+    want = want.slice(0, 3);
+    if (!want.length) return [];
+    var seen = {}, out = [], profile = {}; sel.forEach(function (p) { profile[p.key] = p; });
+    var Q = 'query($g:String,$p:Int){Page(page:$p,perPage:20){media(type:ANIME,genre:$g,sort:[SCORE_DESC],averageScore_greater:68,popularity_greater:20000,format_in:[TV,MOVIE,ONA],isAdult:false){id title{romaji english} startDate{year month day} averageScore genres description(asHtml:false) coverImage{large} bannerImage}}}';
+    for (var i = 0; i < want.length; i++) {
+      var d = await aniQuery(Q, { g: want[i].g, p: page });
+      ((d.Page && d.Page.media) || []).forEach(function (m) {
+        if (seen[m.id]) return; seen[m.id] = 1;
+        var keys = []; (m.genres || []).forEach(function (n) { var low = n.toLowerCase(); keys.push(low); if (low === 'sci-fi') keys.push('science fiction'); if (low === 'psychological') keys.push('thriller'); if (low === 'slice of life') keys.push('drama'); });
+        var f = fit(keys, sel), sd = m.startDate || {}, title = m.title.english || m.title.romaji, pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        if (!f.matched.length) return;
+        out.push({ key: 'a' + m.id, kind: 'anime', title: title, alt: m.title.romaji, date: sd.year ? sd.year + '-' + pad(sd.month || 1) + '-' + pad(sd.day || 1) : '', genres: m.genres || [], matched: f.matched, why: whyFor(f.matched),
+          rank: f.score * 0.7 + ((m.averageScore || 0) / 100) * 0.3, score: m.averageScore ? { src: 'AniList', v: m.averageScore + '/100' } : null,
+          overview: String(m.description || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), poster: (m.coverImage && m.coverImage.large) || '',
+          img: m.bannerImage || (m.coverImage && m.coverImage.large) || '', ref: { s: 'ani', id: m.id }, link: 'https://anilist.co/anime/' + m.id });
+      });
+      if (i < want.length - 1) await wait(700);
+    }
+    return out;
+  }
+
+  // ---------- run ----------
+  var timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(function () { run(false); }, 450); }
+  function onList() { var s = {}; readList().items.forEach(function (i) { s[norm(i.title)] = 1; }); return s; }
+
+  async function run(more) {
+    var tok = ++state.tok, sel = selected(), notes = [], have = onList();
+    if (!more) { state.page = 1; state.recs = []; state.picked = {}; } else state.page++;
+    $('more').hidden = true; render();
+    if (!sel.length) { setStatus(state.profile.length ? 'Pick at least one genre above.' : ''); return; }
+    setStatus('Finding recommendations...');
+    var want = state.type, tkey = K('tmdb-key'), jobs = {};
+    if (want === 'all' || want === 'movie') jobs.movie = tkey ? tmdbRecs('movie', sel, state.page, tkey) : Promise.resolve(null);
+    if (want === 'all' || want === 'tv') jobs.tv = tkey ? tmdbRecs('tv', sel, state.page, tkey) : Promise.resolve(null);
+    if (want === 'all' || want === 'anime') jobs.anime = animeRecs(sel, state.page);
+    var res = {}, names = Object.keys(jobs);
+    await Promise.all(names.map(function (n) { return jobs[n].then(function (r) { res[n] = r; }, function (e) { res[n] = []; notes.push(e.message); }); }));
+    if (tok !== state.tok) return;
+    if (!tkey && (jobs.movie || jobs.tv)) notes.unshift('NEEDKEY');
+    var have2 = {}; state.recs.forEach(function (r) { have2[r.key] = 1; });
+    var lists = names.map(function (n) {
+      return (res[n] || []).filter(function (r) { return !have[norm(r.title)] && !(r.alt && have[norm(r.alt)]) && !have2[r.key]; })
+        .sort(function (a, b) { return b.rank - a.rank; }).slice(0, PER_KIND);
+    });
+    for (var i = 0; i < PER_KIND; i++) lists.forEach(function (l) { if (l[i]) state.recs.push(l[i]); });   // take turns between kinds
+    render();
+    var added = lists.reduce(function (n, l) { return n + l.length; }, 0), s;
+    if (!state.recs.length) s = setStatus(notes.length ? '' : 'No suggestions found for these genres. Try including more genres.', !notes.length);
+    else s = setStatus(state.recs.length + ' suggestion' + (state.recs.length === 1 ? '' : 's') + '.');
+    notes.forEach(function (n) {
+      if (n === 'NEEDKEY') { s.appendChild(document.createTextNode(' Movies and series need a free TMDB key. ')); var a = el('a', '', 'Get one here'); a.href = 'keys.html'; s.appendChild(a); s.appendChild(document.createTextNode('.')); }
+      else s.appendChild(document.createTextNode(' ' + n));
+    });
+    $('more').hidden = !added;
+  }
+
+  // ---------- view ----------
+  function render() {
+    var ul = $('out'), have = onList(); ul.textContent = '';
+    state.recs.forEach(function (x) {
+      var on = have[norm(x.title)], li = el('li', on ? 'have' : ''), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!state.picked[x.key]; cb.disabled = !!on;
+      cb.setAttribute('aria-label', 'Add ' + x.title); cb.addEventListener('change', function () { if (cb.checked) state.picked[x.key] = x; else delete state.picked[x.key]; updateDock(); });
+      var poster; if (x.poster) { poster = el('img', 'poster'); poster.src = x.poster; poster.alt = ''; poster.loading = 'lazy'; } else poster = el('div', 'poster');
+      var mid = el('div'); mid.appendChild(el('div', 't', x.title));
+      var m = el('div', 'm'); m.appendChild(el('span', 'badge kind', x.kind === 'movie' ? 'Movie' : x.kind === 'tv' ? 'Series' : 'Anime'));
+      if (x.date) m.appendChild(el('span', '', fmtYear(x.date)));
+      if (x.score) m.appendChild(el('span', 'badge score', x.score.src + ' ' + x.score.v));
+      if (on) m.appendChild(el('span', 'badge have', 'On your list'));
+      mid.appendChild(m);
+      var g = el('div', 'm'); x.genres.slice(0, 5).forEach(function (n) { g.appendChild(el('span', 'g' + (keysOf(n).some(function (k) { return x.matched.indexOf(k) >= 0; }) ? ' hit' : ''), n)); }); mid.appendChild(g);
+      if (x.why.length) { var w = el('p', 'why'); w.appendChild(document.createTextNode('Because you watched ')); x.why.forEach(function (t, i) { if (i) w.appendChild(document.createTextNode(' and ')); w.appendChild(el('strong', '', t)); }); mid.appendChild(w); }
+      if (x.overview) mid.appendChild(el('p', 'ov', x.overview.length > 170 ? x.overview.slice(0, 167).replace(/\s+\S*$/, '') + '...' : x.overview));
+      var ex = el('div', 'ext'), a = el('a', '', x.kind === 'anime' ? 'AniList' : 'TMDB'); a.href = x.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.setAttribute('aria-label', a.textContent + ' page for ' + x.title); ex.appendChild(a); mid.appendChild(ex);
+      li.appendChild(cb); li.appendChild(poster); li.appendChild(mid); ul.appendChild(li);
+    });
+    updateDock();
+  }
+  function updateDock() { var n = Object.keys(state.picked).length; $('dock').hidden = !n; $('picked').textContent = n + ' selected'; $('add').disabled = !n; }
+
+  function addPicked() {
+    var d = readList(), have = {}; d.items.forEach(function (i) { have[norm(i.title)] = 1; });
+    var added = 0, skipped = 0;
+    Object.keys(state.picked).forEach(function (k) {
+      var x = state.picked[k], title = x.kind === 'anime' ? x.title + ' (anime)' : x.title;
+      if (have[norm(title)]) { skipped++; return; } have[norm(title)] = 1;
+      var it = { id: ++d.seq, title: title, date: x.date, plat: '', done: false, genres: x.genres.slice(), ref: x.ref,
+        note: x.matched.length ? 'Recommended: ' + x.genres.filter(function (n) { return keysOf(n).some(function (kk) { return x.matched.indexOf(kk) >= 0; }); }).slice(0, 2).join(', ') : 'Recommended' };
+      if (x.score) it.score = x.score; if (x.img) it.img = x.img;
+      d.items.push(it); added++;
+    });
+    if (!wr(LIST_KEY, JSON.stringify({ items: d.items, seq: d.seq }))) { setStatus('Could not save to this browser. Storage may be full or blocked.', true); return; }
+    if (window.Sync) Sync.touch();
+    state.picked = {}; render();
+    setStatus('Added ' + added + ' title' + (added === 1 ? '' : 's') + ' to your watchlist' + (skipped ? ' (' + skipped + ' were already there)' : '') + '.');
+  }
+
+  // ---------- wiring ----------
+  document.querySelectorAll('.seg button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.type = b.getAttribute('data-type');
+      document.querySelectorAll('.seg button').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      if (state.profile.length) run(false);
+    });
+  });
+  $('more').addEventListener('click', function () { run(true); });
+  $('none').addEventListener('click', function () { state.picked = {}; render(); });
+  $('add').addEventListener('click', addPicked);
+  function refresh() { buildProfile(); renderTaste(); if (state.profile.length) run(false); else { state.recs = []; render(); setStatus(''); } }
+  window.addEventListener('wl-remote-applied', refresh);
+  window.addEventListener('pageshow', function (e) { if (e.persisted) refresh(); });
+  refresh();
+})();
+</script>
