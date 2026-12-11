@@ -12,6 +12,7 @@ No build step, no backend, no dependencies. Open `index.html` and it works. The 
 - **Light and dark mode.** A switch in the top corner picks Light, Match system, or Dark. The page follows your device by default, remembers your choice, and applies it before the page paints, so there is no flash. The choice carries over to the API keys page.
 - **API keys button.** A button in the header opens the keys page. A green dot means a key is saved. An amber dot means none yet.
 - **Collapsible Add a title box.** Fold it away when you only want to browse. The page remembers whether it was open.
+- **Oscars page.** An **Oscars** button in the header opens `awards.html`. Pick a category (Best Picture, Director, the acting awards, screenplay, animated, international, cinematography and more). Filter by winners or nominees and by ceremony year. Tick films and add them to your watchlist, each with a note such as "Oscar winner: Best Picture 2024". Data comes from Wikidata. It needs no key.
 - **Auto-sorted list.** Titles sort by release date. Titles with no date sit at the bottom.
 - **To watch and Watched tabs.** Ticking a title, or giving it a star rating, moves it to Watched. A title is only ever in one tab.
 - **5-star ratings.** Click a star to rate, click the same star again to clear.
@@ -97,6 +98,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 ## Known limits
 
+- Oscar data is volunteer-maintained on Wikidata. Older ceremonies are the most complete. The newest ceremony can be missing or partial, and a film with no English name there is skipped. Results are cached in your browser for 24 hours. **Reload from Wikidata** refreshes them.
 - TMDB lists collections in release order, so a prequel released later (for example Star Wars Episodes I to III) will sort by its release date, not its story order.
 - TMDB has no collections for TV series, so "Add whole franchise" works for films and anime only.
 - Matching existing titles to API results is by similar wording and year, so an oddly named entry can show up as missing. Untick it.
@@ -106,7 +108,7 @@ If you open the file from a different path or host, the browser treats it as a d
 
 This product uses the TMDB API but is not endorsed or certified by TMDB.
 
-Ratings and metadata also come from [OMDb](https://www.omdbapi.com/) and [AniList](https://anilist.co/).
+Ratings and metadata also come from [OMDb](https://www.omdbapi.com/) and [AniList](https://anilist.co/). Oscar winners and nominees come from [Wikidata](https://www.wikidata.org/) (CC0).
 
 ## License
 
