@@ -120,4 +120,6 @@ Ratings and metadata also come from [OMDb](https://www.omdbapi.com/) and [AniLis
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Copyright (c) 2026 Abdullah. All rights reserved. See [LICENSE](LICENSE).
+
+Data and images from TMDB, OMDb, AniList, JustWatch and Wikidata remain under those services' own terms.
