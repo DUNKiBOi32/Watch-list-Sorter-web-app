@@ -189,4 +189,4 @@ dialog h2 { margin: 0 0 8px; font-size: 1.3rem; }
 .acct-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
 .dlg-restore { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .dlg-restore .note { margin: 0 0 10px; }
-@media (max-width: 560px) { .top { flex-wrap: wrap; } .top-right { width: 100%; } .bar-top .top-right { justify-content: space-between; } .acct-state { display: none; } .acct-chip { padding-right: 4px; } .acct-pop { right: auto; left: 0; } }
+@media (max-width: 560px) { .top { flex-wrap: wrap; } .top-right { width: 100%; } .bar-top .top-right { justify-content: space-between; } .acct-state { display: none; } .acct-chip { padding-right: 4px; } .acct-pop { position: fixed; left: 12px; right: 12px; width: auto; max-width: calc(100vw - 24px); box-sizing: border-box; } .acct-menu { position: static; } .acct-flash { max-width: calc(100vw - 24px); box-sizing: border-box; } }
