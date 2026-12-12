@@ -238,6 +238,9 @@
     row.appendChild(so); pop.appendChild(row);
     pop.appendChild(mk('p', 'note', 'Signing out keeps the list on this device.'));
     det.appendChild(pop); host.appendChild(det);
+    det.addEventListener('toggle', function () {   // phones: popup is fixed to the screen, so place it under the chip
+      if (det.open && window.matchMedia('(max-width: 560px)').matches) pop.style.top = (sum.getBoundingClientRect().bottom + 8) + 'px'; else pop.style.top = '';
+    });
     if (flashMsg || state.status === 'reauth' || state.status === 'error') { /* keep menu closed; the chip colour shows the problem */ }
   }
   document.addEventListener('click', function (e) { var d = host && host.querySelector('details[open]'); if (d && !d.contains(e.target)) d.open = false; });
