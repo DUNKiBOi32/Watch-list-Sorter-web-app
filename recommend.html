@@ -268,7 +268,8 @@ ul.res input:disabled { cursor: default; }
   // ---------- run ----------
   var timer = null;
   function schedule() { clearTimeout(timer); timer = setTimeout(function () { run(false); }, 450); }
-  function onList() { var s = {}; readList().items.forEach(function (i) { s[norm(i.title)] = 1; }); return s; }
+  function onList() { var s = {}; readList().items.forEach(function (i) { s[norm(i.title)] = 1; if (i.ref && i.ref.id) s['ref:' + i.ref.s + ':' + i.ref.t + ':' + i.ref.id] = 1; }); return s; }
+  function isOn(r, have) { return !!(have[norm(r.title)] || (r.alt && have[norm(r.alt)]) || (r.ref && have['ref:' + r.ref.s + ':' + r.ref.t + ':' + r.ref.id])); }
 
   async function run(more) {
     var tok = ++state.tok, sel = selected(), notes = [], have = onList();
@@ -286,7 +287,7 @@ ul.res input:disabled { cursor: default; }
     if (!tkey && (jobs.movie || jobs.tv)) notes.unshift('NEEDKEY');
     var have2 = {}; state.recs.forEach(function (r) { have2[r.key] = 1; });
     var lists = names.map(function (n) {
-      return (res[n] || []).filter(function (r) { return !have[norm(r.title)] && !(r.alt && have[norm(r.alt)]) && !have2[r.key]; })
+      return (res[n] || []).filter(function (r) { return !isOn(r, have) && !have2[r.key]; })
         .sort(function (a, b) { return b.rank - a.rank; }).slice(0, PER_KIND);
     });
     for (var i = 0; i < PER_KIND; i++) lists.forEach(function (l) { if (l[i]) state.recs.push(l[i]); });   // take turns between kinds
@@ -337,7 +338,7 @@ ul.res input:disabled { cursor: default; }
     });
     if (!wr(LIST_KEY, JSON.stringify({ items: d.items, seq: d.seq }))) { setStatus('Could not save to this browser. Storage may be full or blocked.', true); return; }
     if (window.Sync) Sync.touch();
-    state.picked = {}; render();
+    state.picked = {}; var now = onList(); state.recs = state.recs.filter(function (r) { return !isOn(r, now); }); render();
     setStatus('Added ' + added + ' title' + (added === 1 ? '' : 's') + ' to your watchlist' + (skipped ? ' (' + skipped + ' were already there)' : '') + '.');
   }
 
